@@ -1,2 +1,1 @@
-# AgriScan-
-An autonomous solar-powered agricultural robot for AI-based crop disease detection and precision treatment. Built with ESP32-CAM, TensorFlow Lite, and a mobile dashboard—designed for Ethiopian smallholder farmers.
+AgriScan is an interdisciplinary engineering project from Addis Ababa Science and Technology University (IETP4115). It is a low-cost, autonomous ground robot that navigates crop rows, detects plant diseases offline using a TensorFlow Lite model on an ESP32-CAM, and sprays only diseased plants via a relay-controlled pump. A mobile app provides live video and spray logs. The project aims to reduce pesticide exposure for Ethiopian smallholder farmers while minimizing chemical waste and environmental contamination.
