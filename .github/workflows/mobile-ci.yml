@@ -1,0 +1,52 @@
+name: Mobile App CI
+
+on: 
+    push:
+        branches: [main]
+        paths:
+            - 'mobile_app/**'
+            - '.github/workflows/mobile-ci.yml'
+    pull_request:
+        branches: [ main]
+        paths:
+            - 'mobile_app/**'
+            - '.github/workflows/mobile-ci.yml'
+
+jobs:
+    build-and-test:
+        runs-on: ubintu-latest
+
+        defaults:
+            run:
+                working-directory: mobile_app
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Set up Java
+              uses: actions/setup-java@v4
+              with:
+                distribution: 'temurin'
+                java-version: '17'
+            
+            - name: Set up Flutter
+              uses: subosito/flutter-action@v2
+              with:
+                channel: 'stable'
+                cache: true
+
+            - name: Install dependenceis
+              run: flutter pub get
+
+            - name: Verify formatting
+              run: dart format --output=none --set-exit-if-changed .
+
+            - name: Analyze code
+              run: flutter analyze
+
+            - name: Run tests
+              run: |
+               if [-d " test"]; then flutter test; else echo "No test directory yet, skipping."; fi
+
+            - name: Build Android APK
+              run: flutter build apk --debug
