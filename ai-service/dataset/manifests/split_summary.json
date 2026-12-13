@@ -1,0 +1,110 @@
+{
+  "dry_run": false,
+  "retained_images": 9333,
+  "excluded": {
+    "exact_duplicate": 14,
+    "near_duplicate_removed": 3
+  },
+  "splits": {
+    "train": 6492,
+    "val": 1461,
+    "test": 1380
+  },
+  "share_pct": {
+    "train": 69.6,
+    "val": 15.7,
+    "test": 14.8
+  },
+  "groups": {
+    "train": 2777,
+    "val": 604,
+    "test": 604
+  },
+  "group_overlap": {
+    "train-val": 0,
+    "train-test": 0,
+    "val-test": 0
+  },
+  "sha_overlap": {
+    "train-val": 0,
+    "train-test": 0,
+    "val-test": 0
+  },
+  "missing_classes": {
+    "train": [],
+    "val": [],
+    "test": []
+  },
+  "assertions": {
+    "total_equals_retained": true,
+    "no_group_overlap": true,
+    "no_sha_overlap": true,
+    "all_classes_in_all_splits": true,
+    "no_empty_split": true,
+    "cross_class_groups_train_only": true
+  },
+  "per_class": {
+    "train": {
+      "Tomato___Bacterial_spot": 1467,
+      "Tomato___Early_blight": 664,
+      "Tomato___Late_blight": 1319,
+      "Tomato___Leaf_Mold": 704,
+      "Tomato___Septoria_leaf_spot": 1177,
+      "Tomato___healthy": 1161
+    },
+    "val": {
+      "Tomato___Bacterial_spot": 360,
+      "Tomato___Early_blight": 184,
+      "Tomato___Late_blight": 288,
+      "Tomato___Leaf_Mold": 136,
+      "Tomato___Septoria_leaf_spot": 287,
+      "Tomato___healthy": 206
+    },
+    "test": {
+      "Tomato___Bacterial_spot": 300,
+      "Tomato___Early_blight": 152,
+      "Tomato___Late_blight": 291,
+      "Tomato___Leaf_Mold": 112,
+      "Tomato___Septoria_leaf_spot": 307,
+      "Tomato___healthy": 218
+    }
+  },
+  "binary": {
+    "train": {
+      "healthy": 1161,
+      "diseased": 5331
+    },
+    "val": {
+      "healthy": 206,
+      "diseased": 1255
+    },
+    "test": {
+      "healthy": 218,
+      "diseased": 1162
+    }
+  },
+  "mapped": {
+    "train": 4661,
+    "val": 1059,
+    "test": 956
+  },
+  "fallback": {
+    "train": 1831,
+    "val": 402,
+    "test": 424
+  },
+  "cross_class_groups": {
+    "GH_HL|KEY|170": [
+      "Tomato___Late_blight",
+      "Tomato___healthy"
+    ],
+    "GH_HL|KEY|173": [
+      "Tomato___Late_blight",
+      "Tomato___healthy"
+    ]
+  },
+  "cross_class_group_splits": {
+    "GH_HL|KEY|170": "train",
+    "GH_HL|KEY|173": "train"
+  }
+}
