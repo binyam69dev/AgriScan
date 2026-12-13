@@ -1,0 +1,64 @@
+{
+  "name": "AgriScan tomato leaf subset of PlantVillage",
+  "purpose": "Binary healthy/diseased leaf classifier prototype (Phase 5 training input).",
+  "citation": {
+    "authors": "Mohanty, S. P.; Hughes, D. P.; Salathé, M.",
+    "year": 2016,
+    "title": "Using Deep Learning for Image-Based Plant Disease Detection",
+    "journal": "Frontiers in Plant Science",
+    "volume": 7,
+    "article": 1419,
+    "doi": "10.3389/fpls.2016.01419"
+  },
+  "source": {
+    "metadata_mirror": "mohanty/PlantVillage",
+    "metadata_revision": "9e97599868962bd0079b8db4b7f1efa9185fa1e7",
+    "file_delivery": "spMohanty/PlantVillage-Dataset",
+    "file_delivery_branch": "master",
+    "file_delivery_url": "https://raw.githubusercontent.com/spMohanty/PlantVillage-Dataset/master/",
+    "variant": "color",
+    "native_resolution": "256x256 RGB JPEG"
+  },
+  "licensing": {
+    "hf_card_declaration": "CC BY-SA 3.0 (declared by the Hugging Face dataset card only)",
+    "upstream_license_file": null,
+    "underlying_image_rights": "not verified / unresolved",
+    "article_license_note": "The 2016 article is open access; an article license does not by itself establish rights in the image files.",
+    "usage_constraint": "Internal, unpublished prototype development only. No public redistribution of raw images, processed images, or any model trained on them until the applicable image rights are clarified with the authors."
+  },
+  "classes": {
+    "Tomato___Bacterial_spot": "diseased",
+    "Tomato___Early_blight": "diseased",
+    "Tomato___Late_blight": "diseased",
+    "Tomato___Leaf_Mold": "diseased",
+    "Tomato___Septoria_leaf_spot": "diseased",
+    "Tomato___healthy": "healthy"
+  },
+  "excluded_classes": {
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus": "excluded from the prototype scope",
+    "Tomato___Tomato_mosaic_virus": "excluded from the prototype scope",
+    "Tomato___Spider_mites Two-spotted_spider_mite": "pest damage, not a disease class",
+    "Tomato___Target_Spot": "excluded from the prototype scope"
+  },
+  "external_optional_check": {
+    "name": "PlantDoc",
+    "license": "CC BY 4.0",
+    "role": "optional qualitative check only; never a headline metric"
+  },
+  "rejected_sources": {
+    "PlantWild": "CC BY-NC-ND 4.0 - incompatible with the intended use"
+  },
+  "split_policy": {
+    "method": "per-leaf-group hash bucket",
+    "bucket": "int.from_bytes(sha256(group)[:4], 'little') % 100",
+    "thresholds": "bucket < 70 -> train, < 85 -> val, else test",
+    "rationale": "deterministic and reproducible; prevents the same leaf appearing in two splits"
+  },
+  "processed_cache": {
+    "format": "PNG (lossless)",
+    "size": "224x224",
+    "mode": "RGB",
+    "transform": "convert('RGB') -> resize((224, 224), BILINEAR) - identical to image_processing.py",
+    "filename": "sha256[:16].png"
+  }
+}

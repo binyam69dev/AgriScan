@@ -1,0 +1,39 @@
+{
+  "checks": {
+    "raw_files_still_9350": true,
+    "retained_equals_9333": true,
+    "exactly_3_near_duplicate_removed": true,
+    "removals_match_approved_paths": true,
+    "no_other_status_present": true,
+    "status_total_9350": true,
+    "nd0067_both_retained": true,
+    "nd0067_still_a_candidate_pair": true,
+    "no_invalid_clusters": true,
+    "audit_removed_count_matches": true
+  },
+  "status_counts": {
+    "retained": 9333,
+    "exact_duplicate": 14,
+    "near_duplicate_removed": 3
+  },
+  "retained": 9333,
+  "unique_groups": 4328,
+  "mapped_source_groups": 6676,
+  "fallback_source_groups": 2657,
+  "per_class_retained": {
+    "Tomato___Bacterial_spot": 2127,
+    "Tomato___Early_blight": 1000,
+    "Tomato___Late_blight": 1898,
+    "Tomato___Leaf_Mold": 952,
+    "Tomato___Septoria_leaf_spot": 1771,
+    "Tomato___healthy": 1585
+  },
+  "removed_paths": [
+    "raw/color/Tomato___Late_blight/7f533ee8-1d72-486e-b2a6-b5ef2ac7cc88___GHLB2 Leaf 8837.JPG",
+    "raw/color/Tomato___Late_blight/a7f4ecd0-7040-4a9f-830e-7b4572277d2d___GHLB2 Leaf 8937.JPG",
+    "raw/color/Tomato___Late_blight/cf0469e3-6a8c-4d3b-a1d3-43b99619b472___GHLB2 Leaf 8699.JPG"
+  ],
+  "near_duplicate_clusters_remaining": 98,
+  "near_duplicate_pairs_remaining": 143,
+  "nd0067_cluster": "ND0067"
+}

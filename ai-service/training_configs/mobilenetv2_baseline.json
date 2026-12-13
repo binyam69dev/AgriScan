@@ -1,0 +1,81 @@
+{
+  "seed": 20261212,
+  "input": {
+    "size": [224, 224],
+    "range": [0.0, 1.0],
+    "rescale_in_model": "x*2-1"
+  },
+  "model": {
+    "backbone": "MobileNetV2",
+    "alpha": 1.0,
+    "weights": "imagenet",
+    "include_top": false,
+    "dropout": 0.2,
+    "classes": 6
+  },
+  "stage_a": {
+    "epochs": 20,
+    "batch_size": 32,
+    "optimizer": "adam",
+    "lr": 0.001,
+    "base_trainable": false,
+    "unfreeze_from": null,
+    "freeze_batchnorm": true,
+    "label_smoothing": 0.05,
+    "early_stopping_patience": 4
+  },
+  "stage_b": {
+    "epochs": 15,
+    "batch_size": 32,
+    "optimizer": "adam",
+    "lr": 0.0001,
+    "base_trainable": true,
+    "unfreeze_from": "block_13_expand",
+    "freeze_batchnorm": true,
+    "label_smoothing": 0.05,
+    "early_stopping_patience": 5
+  },
+  "class_weight": {
+    "Bacterial_spot": 0.7376,
+    "Early_blight": 1.6295,
+    "Late_blight": 0.8203,
+    "Leaf_Mold": 1.5369,
+    "Septoria_leaf_spot": 0.9193,
+    "healthy": 0.932
+  },
+  "augmentation": {
+    "horizontal_flip": 0.5,
+    "rotation": 0.03,
+    "zoom": 0.1,
+    "translate": 0.05,
+    "brightness": 0.08,
+    "contrast": 0.08
+  },
+  "callbacks": {
+    "checkpoint_monitor": "val_loss",
+    "checkpoint_save_best_only": true,
+    "early_stopping_monitor": "val_loss",
+    "early_stopping_restore_best_weights": true,
+    "reduce_lr_factor": 0.3,
+    "reduce_lr_patience": 2,
+    "csv_log": true
+  },
+  "threads": {
+    "intra_op": 4,
+    "inter_op": 2
+  },
+  "determinism": {
+    "op_determinism": true,
+    "shuffle_seed": 20261212
+  },
+  "binary": {
+    "healthy_index": 5,
+    "rule": "p_healthy >= 0.5",
+    "confidence": "max(p_healthy, 1-p_healthy)"
+  },
+  "evaluation": {
+    "primary": "binary_macro_f1",
+    "safety": "diseased_recall",
+    "calibration": "ece_10bin"
+  }
+}

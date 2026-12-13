@@ -221,3 +221,71 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ===========================================================================
+# AgriScan project-specific rules
+# Merged from the local project .gitignore. Every rule above this marker is
+# preserved unchanged from the previous repository template.
+# ===========================================================================
+
+# Phase 5 training environment: isolated from the runtime venv.
+training-venv/
+.pytest-logs/
+
+# Runtime data (created while the backend runs)
+ai-service/logs/*
+!ai-service/logs/.gitkeep
+ai-service/storage/data/*.json
+ai-service/storage/images/
+
+# Local secrets and environment files
+.env.local
+
+# Flutter / Dart generated caches
+mobile_app/**/.dart_tool/
+mobile_app/**/.flutter-plugins
+mobile_app/**/.flutter-plugins-dependencies
+mobile_app/**/.packages
+*.iml
+
+# Dataset artifacts (Phase 4). Images are never committed; manifests,
+# split CSVs and the audit report are the tracked, reproducible records.
+ai-service/dataset/raw/
+ai-service/dataset/processed/
+ai-service/dataset/logs/
+ai-service/dataset/**/*.part
+
+# Trained model artifacts and checkpoints: large binaries, never committed.
+# The trained_model directory is retained through its .gitkeep placeholder.
+*.keras
+*.h5
+*.tflite
+*.ckpt
+*.onnx
+*.pb
+*.saved_model
+ai-service/model/trained_model/*
+!ai-service/model/trained_model/.gitkeep
+
+# Training and pilot runtime logs, plus one-off scratch outputs/scripts.
+ai-service/pilot_*.log
+ai-service/pilot_*.txt
+%PIPELINE_OUT%
+ai-service/aug*.txt
+ai-service/lambda.txt
+ai-service/model.py.txt
+ai-service/results.txt
+ai-service/test_output.txt
+ai-service/test_compile.py
+ai-service/fix_test.py
+ai-service/run_test.py
+ai-service/test_runner.py
+ai-service/check_psutil.py
+/fix_tf.py
+/cleanup_tf.py
+/find_config.js
+/test_config.py
+
+# Editors and OS files
+Thumbs.db
+.DS_Store

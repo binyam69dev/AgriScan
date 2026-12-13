@@ -1,0 +1,32 @@
+{
+  "images_found": 9350,
+  "decode_failures": 0,
+  "exact_duplicate_groups": 14,
+  "exact_duplicates_removed": 14,
+  "conflicting_label_groups": 0,
+  "conflicting_label_images": 0,
+  "near_duplicate_pairs": 143,
+  "near_duplicate_clusters": 98,
+  "near_duplicate_largest_cluster": 20,
+  "near_duplicate_removed_by_decision": 3,
+  "near_duplicate_invalid_clusters": [],
+  "retained_images": 9333,
+  "retained_groups": 3985,
+  "retained_mapped": 6676,
+  "retained_fallback": 2657,
+  "status_counts": {
+    "retained": 9333,
+    "exact_duplicate": 14,
+    "near_duplicate_removed": 3
+  },
+  "per_class_retained": {
+    "Tomato___Bacterial_spot": 2127,
+    "Tomato___Early_blight": 1000,
+    "Tomato___Late_blight": 1898,
+    "Tomato___Leaf_Mold": 952,
+    "Tomato___Septoria_leaf_spot": 1771,
+    "Tomato___healthy": 1585
+  },
+  "raw_bytes": 149580002,
+  "retained_bytes": 149400608
+}

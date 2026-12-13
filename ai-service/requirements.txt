@@ -1,0 +1,16 @@
+# AgriScan backend - Phase 2 foundation
+# Python 3.11.9 (see ai-service/README.md)
+#
+# TensorFlow is intentionally absent: no backend foundation route depends on it.
+# It will be added as an optional dependency when the trained model arrives.
+
+flask==3.0.3
+flask-cors==4.0.1
+waitress==3.0.0
+
+# Image validation/preprocessing (Phase 3). TensorFlow remains absent.
+pillow==10.4.0
+numpy==1.26.4
+
+# Testing
+pytest==8.3.2

@@ -1,0 +1,16 @@
+# AgriScan Phase 5 training environment (isolated from the runtime venv).
+#
+# Python 3.11.9 on Windows. The backend's venv/ intentionally keeps only
+# Flask/Pillow/NumPy; TensorFlow lives here so Phase 2/3 stays unchanged.
+#
+# TensorFlow 2.15.1 is the last release that ships a stable Keras 2.x
+# (SavedModel/.keras) on a cp311-win_amd64 wheel. TF >= 2.11 has no native
+# Windows GPU build, so this is a CPU-only training environment.
+tensorflow-cpu==2.15.1
+
+# Must match the runtime pins: TF 2.15 requires numpy < 2.
+numpy==1.26.4
+pillow==10.4.0
+
+# Training-side tests only.
+pytest==8.3.2
