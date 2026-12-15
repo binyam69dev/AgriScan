@@ -1,5 +1,5 @@
 name: agriscan
-description: "A new Flutter project."
+description: "AgriScan mobile client — plant disease detection for smallholder farms."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -19,7 +19,9 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.12.2
+  sdk: ^3.13.0
+  # Material widgets now live in the `material_ui` package (Flutter 3.47+).
+  flutter: ">=3.47.0"
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -31,9 +33,23 @@ dependencies:
   flutter:
     sdk: flutter
 
+  # Material 3 widget library. Flutter 3.47 moved Material out of
+  # `package:flutter/material.dart` into this package; importing it from here
+  # avoids using the deprecated SDK entry point.
+  material_ui: ^1.13.0
+
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
+
+  # HTTP transport for the Flask backend (/api/health, future /api/predict).
+  http: ^1.5.0
+
+  # Local persistence for the configurable server address and port.
+  shared_preferences: ^2.5.3
+
+  # Lightweight state management for the settings/connection controller.
+  provider: ^6.1.5
 
 dev_dependencies:
   flutter_test:
