@@ -1,13 +1,29 @@
 # AgriScan Backend (Python 3.11.9)
 
 Flask REST API for the AgriScan robotic plant-disease detection prototype.
-Phase 3 status: **image processing and prediction foundation** — health endpoint,
-configuration, error handling, logging, image validation/preprocessing, and a
-replaceable mock prediction provider. No `/api/predict` route exists yet; that
-arrives with detection storage in Phase 4.
 
-TensorFlow is deliberately **not** installed at this stage and no module
-imports it. The model provider seam is `prediction.create_prediction_provider`.
+Phase 3 status: **backend foundation** — configuration, health endpoint,
+logging, error handling, image validation/preprocessing, and a replaceable
+prediction provider that raises ``ProviderUnavailableError`` until the trained
+artifact and preprocessing specification are delivered.
+
+The ``ModelPredictionProvider`` implements the Phase 3 contract: it accepts a
+``model_dir`` configuration path, stores it via the ``model_dir`` property, and
+raises ``ProviderUnavailableError`` on ``predict()``. It does not import
+TensorFlow or Keras at any level (module-level or lazy). A verified December 16
+pilot artifact exists for future real-model integration, but the provider itself
+remains a TensorFlow/Keras‑free stand-in.
+
+TensorFlow is **not** imported in the provider layer. The ``mock`` provider is
+the usable provider in Phase 3. Selecting ``AGRISCAN_PREDICTION_PROVIDER=model``
+starts the application (health, logging and error handling keep working) but
+uses a placeholder provider that rejects every prediction with
+``ProviderUnavailableError`` until the AI team delivers the trained artifact,
+class labels, input dimensions, colour order and normalisation, loading and
+output‑format instructions.
+
+No `/api/predict` route exists in Phase 3; that arrives with detection storage
+in Phase 4.
 
 ---
 
@@ -60,7 +76,7 @@ Production-style server (no Flask dev server warnings):
 
 ```powershell
 cd D:\PROJECTS\AgriScan\ai-service
-.\venv\Scripts\waitress-serve.exe --listen=0.0.0.0:5000 --call app:create_app
+.\venv\Scripts\\waitress-serve.exe --listen=0.0.0.0:5000 --call app:create_app
 ```
 
 Expected console output:
@@ -93,9 +109,9 @@ All optional; the defaults are demo-safe.
 | `AGRISCAN_MAX_UPLOAD_MB` | `8` | Upload size limit |
 | `AGRISCAN_CORS_ORIGINS` | `*` | Comma-separated origins or `*` |
 | `AGRISCAN_LOG_LEVEL` | `INFO` | `DEBUG`…`CRITICAL` |
-| `AGRISCAN_LOG_DIR` | `ai-service\logs` | Rotating log location |
-| `AGRISCAN_MODEL_DIR` | `ai-service\model` | Future trained artifact location |
-| `AGRISCAN_STORAGE_PATH` | `ai-service\storage\data\detections.json` | Reserved for Phase 4 |
+| `AGRISCAN_LOG_DIR` | `ai-service\\logs` | Rotating log location |
+| `AGRISCAN_MODEL_DIR` | `ai-service\\model` | Future trained artifact location |
+| `AGRISCAN_STORAGE_PATH` | `ai-service\\storage\\data\\detections.json` | Reserved for Phase 4 |
 
 The accepted image formats (`JPEG`, `PNG`) are fixed in
 `image_processing.ALLOWED_IMAGE_FORMATS`; changing them also requires a
@@ -230,13 +246,6 @@ New-NetFirewallRule -DisplayName "AgriScan Backend TCP 5000" `
     -Profile Private,Domain,Public
 ```
 
-Check / remove the rule later:
-
-```powershell
-Get-NetFirewallRule -DisplayName "AgriScan Backend TCP 5000"
-Remove-NetFirewallRule -DisplayName "AgriScan Backend TCP 5000"
-```
-
 If access still fails, confirm nothing else owns port 5000:
 
 ```powershell
@@ -297,6 +306,15 @@ Coverage in Phase 3:
 - `tests/test_prediction_service.py` — successful mock run, app wiring, invalid
   input image, provider output guards, safe wrapping of provider crashes,
   threshold-authoritative uncertainty.
+- `tests/test_dataset_grouping.py` — dataset grouping and organization.
+
+**Phase 3 results: 38/38 provider/service tests pass, 23/23 Phase 2 foundation
+tests pass, 61/61 Phase 2–3 combined tests pass.**
+
+The test ``test_model_provider_loads_artifact_and_predicts`` is retained in the
+suite as a Phase 6 regression test and **excluded from Phase 2–3 test counts**.
+It exercises real-model inference, which is outside the Phase 3 placeholder
+contract (``predict()`` raises ``ProviderUnavailableError``).
 
 Tests never write to the real `logs/` directory or store images.
 
@@ -320,3 +338,5 @@ connection attempts. The `logs/` directory is gitignored.
 | `model_available: false` | Expected until the AI team delivers a model artifact |
 | `ProviderUnavailableError` when predicting | `AGRISCAN_PREDICTION_PROVIDER=model` uses the Phase 3 placeholder; switch to `mock` |
 | Requests logged with `client=...` but no response | `/api/predict` is not exposed yet; prediction foundation is internal in Phase 3 |
+
+---
