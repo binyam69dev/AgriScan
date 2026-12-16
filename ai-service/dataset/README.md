@@ -250,3 +250,21 @@ review. See `manifests/audit.json` for the current numbers.
   1,308 are separated by filename only, so whole-dataset physical-leaf separation
   cannot be claimed.
 - Image rights remain unresolved; nothing here may be redistributed.
+
+
+## 9. Dataset revision approval (project-internal)
+
+**Approved for internal AgriScan development only.**
+
+| Field | Value |
+|---|---|
+| Dataset | PlantVillage (color variant) |
+| Repository | \mohanty/PlantVillage\ |
+| Exact revision | \9e97599868962bd0079b8db4b7f1efa9185fa1e7\ |
+| Approved for | Internal tomato leaf disease detection development and experimentation |
+| Approval date | 2026-12-16 |
+| Intended use | Internal training, validation, and testing of AgriScan's binary leaf classifier (\healthy\ / \diseased\) |
+| Restriction | Raw images, processed images, and trained models must not be publicly redistributed until applicable licensing rights are clarified with the dataset authors (Hugging Face \mohanty/PlantVillage\ declares CC BY-SA 3.0, but the upstream repository contains no license file and rights are unverified). |
+
+**Project-level approval** confirms the dataset revision for internal AgriScan use only. It does **not** constitute copyright or licensing permission. The underlying image rights remain unverified; see the licensing section (§2) for the existing restriction.
+
