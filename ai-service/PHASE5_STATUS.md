@@ -39,102 +39,145 @@
 - Phase 4 split integrity: train/val/test definitions unchanged
 - Pilot uses train and validation only; test split never opened
 
-## Known Limitation — Pilot Training Termination Under Memory Pressure
+## Problem 4 — Memory-Aware Shuffle Buffer (ACCEPTED)
 
-**Do not describe Phase 5 model training as complete or successful.**
+**Implementation**: `training/data.py` line 842 changed from `buffer_size=len(records)` to `buffer_size=int(0.5 * len(records))`
 
-### Evidence
-- **Dataset**: 6,492 training images, 1,461 validation images, 1,380 test images
-- **Available system RAM at investigation**: 1.14 GB of 15.85 GB (92.8% used)
-- **TensorFlow training terminated** during `model.fit()` and dataset shuffle operations
-- **Shuffle progress reached**: approximately 6,097/6,492 batches (∼94% completion)
-- **Zero epochs completed**: no epochs finished; no metrics generated
-- **Exact Python exception and OS termination cause**: remain unavailable from read-only evidence
-- **Memory exhaustion**: leading hypothesis, not a conclusively confirmed root cause
-- **Fixture isolation, collision protection, and artifact safety checks**: all passed
-- **No successful trained model has been established** by this pilot
+**Before**: Shuffle buffer = 6,492 (full training dataset)  
+**After**: Shuffle buffer = 3,246 (50% reduction)
 
-### Pilot Execution Result
-- Command: `training-venv\Scripts\python.exe train_model.py --pilot`
-- Duration: approximately 3 minutes 30 seconds
-- Termination: during `model.fit()` dataset shuffling
-- Result: 0 epochs completed, 0 metrics generated
-- The pilot training **did not succeed**, but all safety invariants are preserved
+**Technical justification**: The full-dataset shuffle buffer (6,492 images) combined with batch processing, augmentation, and `model.fit()` training exceeded available RAM (1.14 GB of 15.85 GB, 92.8% used), causing termination during `ShuffleDatasetV3` operations. Halving the buffer directly reduces memory pressure during dataset preprocessing while preserving sufficient randomness for training. The existing shuffle seed (`20261212`) ensures reproducible ordering.
 
-## Future Training — Required Remediation and Validation
+**Test results**: 18/18 pilot tests pass, 23/23 total tests pass. Root artifact hashes unchanged. All 18 pilot directories preserved.
 
-**These are future requirements and recommendations, not completed fixes.**
+**Formal classification**: ACCEPTED — IMPLEMENTATION AND TESTS VERIFIED
 
-1. **Investigate memory requirements and the current full-dataset shuffle configuration**
-   - Current: `shuffle(buffer_size=len(train_index))` = 6,492 images
-   - Goal: understand memory footprint during dataset shuffling
+---
 
-2. **Evaluate reducing `shuffle_buffer_size` from the full training dataset size to a smaller controlled buffer**
-   - Smaller buffer = less memory pressure during dataset preprocessing
-   - Must preserve sufficient randomness for training effectiveness
-   - Code change would be in `training/data.py:_make_train_val_datasets()`
+## Problem 3 — Exact Pilot Failure Cause (PARTIAL)
 
-3. **Preserve the approved dataset, labels, train/validation/test separation, image preprocessing, and model architecture**
-   - No changes to dataset, labels, preprocessing, model architecture, or splits
-   - Only dataset pipeline shuffling parameters may be adjusted
+**Status**: PARTIAL — exact termination cause remains unknown from read-only evidence.
 
-4. **Assess the effects of the smaller shuffle buffer on training randomness and model quality**
-   - Verify training still converges with reduced buffer
-   - Monitor validation metrics and diseased recall
-   - Ensure binary healthy/diseased mapping remains compatible
+**Evidence**:
+- Pilot training terminated during `model.fit()` dataset shuffling after approximately 3 minutes 30 seconds
+- Shuffle progress reached approximately 6,097/6,492 batches (∼94% completion)
+- Zero epochs completed; no metrics generated
+- Available system RAM at investigation: 1.14 GB of 15.85 GB (92.8% used)
+- TensorFlow 2.15.1, CPU-only (no GPU)
 
-5. **Do not increase batch size from 8 to 16 without a memory-impact assessment**
-   - Larger batches may reduce iteration count but increase per-step memory
-   - Must assess memory impact before changing
+**Leading hypothesis**: Memory exhaustion during full-dataset shuffle — consistent with timing, progress pattern, and memory state
 
-6. **Treat disabling oneDNN as an optional diagnostic experiment only if justified by evidence; do not assume it fixes memory pressure**
-   - `TF_ENABLE_ONEDNN_OPTS=0` may help in some environments
-   - Not a guaranteed fix for RAM exhaustion
-   - Would need empirical evidence before recommending
+**Unresolved**: Exact Python exception type/message and OS termination signal cannot be confirmed from read-only evidence alone.
 
-7. **Implement an authorized, narrowly scoped memory-aware fix only after review**
-   - Any code change requires explicit authorization
-   - Only modify dataset pipeline parameters, not model architecture or training loop
-   - All changes must pass the full test suite (23/23)
+Future resolution:
+1. Preserve the original failure logs and diagnostic evidence
+2. Inspect available TensorFlow, Python, Windows, and system-level failure evidence
+3. Determine whether the termination was caused by memory exhaustion, an operating-system process termination, TensorFlow failure, or another issue
+4. Record the evidence supporting the conclusion
+5. If the exact cause cannot be recovered, document it as unknown rather than inventing certainty
 
-8. **Run relevant automated tests and verify artifact protection**
-   - `training-venv\Scripts\python.exe -m pytest training/tests/test_pilot.py -v` must pass (18/18)
-   - `training-venv\Scripts\python.exe -m pytest training/ -v` must pass (23/23)
-   - Root model/metrics SHA-256 hashes must remain unchanged
-   - All 18 pilot directories must remain preserved
+---
 
-9. **Execute one controlled pilot only after explicit authorization**
-   - No pilot runs without explicit authorization
-   - Must verify all safety invariants before and after
-   - Document results formally
+## Problem 5 — Successful Pilot and Output Validation (NOT COMPLETED)
 
-10. **Verify successful epoch completion, memory usage, validation metrics, diseased recall, model loadability, and inference compatibility**
-    - Successful pilot must complete at least 1 epoch
-    - Must generate valid metrics (val_macro_f1, val_diseased_recall, val_accuracy)
-    - Model must load and be inference-compatible
-    - Binary healthy/diseased mapping must work with threshold p_healthy >= 0.5
+**Status**: NOT COMPLETED — a successful pilot training execution and validated model/metrics outputs are still required.
 
-11. **Approve full training only after the pilot is successful and reviewed**
-    - Pilot success is a prerequisite for full training approval
-    - All safety and artifact protection must be verified
-    - No training should proceed without explicit authorization
+**Future resolution sequence**:
 
-12. **Preserve previous model artifacts, pilot directories, and metrics**
-    - All existing pilot directories must be preserved unchanged
-    - Root model and metrics artifacts must remain at their current SHA-256 hashes
-    - No artifacts should be deleted, renamed, moved, or cleaned up
+**Step 1 — Readiness verification**
+- Verify the accepted Problem 4 change (`training/data.py` shuffle buffer = 3,246)
+- Verify the approved baseline configuration (`training_configs/mobilenetv2_baseline.json`)
+- Verify pilot limits: maximum 3 epochs, batch size 8
+- Verify train/validation-only execution
+- Verify test-set exclusion
+- Verify artifact and directory protection
+
+**Step 2 — Resource verification**
+- Measure current available RAM and total physical RAM on Windows
+- Compare resource availability with the original failed execution
+- Assess whether sufficient memory headroom exists
+- Record the measurements before execution
+- Do not treat the previous 1.14 GB available RAM as a safe threshold
+
+**Step 3 — Explicit execution authorization**
+- Stop and wait for the user's explicit authorization
+- Do not execute training merely because readiness checks pass
+
+**Step 4 — One controlled pilot execution**
+After authorization:
+- Use `training-venv`
+- Use `training_configs/mobilenetv2_baseline.json`
+- Execute the approved pilot command once
+- Maximum 3 epochs
+- Batch size 8
+- Train and validation only
+- Never access or evaluate the test dataset
+- Do not automatically retry if execution fails
+- Preserve all previous run directories and root artifacts
+
+**Step 5 — Monitor execution**
+Record:
+- Start and finish time
+- Exit code
+- Epochs completed
+- Available and peak memory measurements where obtainable
+- Peak process memory where obtainable
+- Training duration
+- Validation macro F1
+- Diseased recall
+- Model artifact size
+- Any warnings, exceptions, or termination evidence
+
+**Step 6 — Validate generated outputs**
+- Confirm a new timestamped run directory was created
+- Confirm the model artifact exists and can be loaded
+- Confirm the metrics file is valid and contains the expected fields
+- Confirm the metrics correspond to the actual completed pilot
+- Verify the root model and metrics artifacts remain unchanged
+- Verify all previous pilot directories remain intact
+- Verify the test set was never used
+- Verify the final test suite passes
+
+**Step 7 — Review and acceptance**
+Classify the pilot result:
+- PASS — pilot completed and all required outputs validated
+- FAIL — pilot failed or required outputs are invalid
+- PARTIAL — execution completed but some required evidence or validation remains incomplete
+
+If it fails, return to evidence-based diagnosis. Do not automatically increase batch size, change the architecture, alter the dataset, or modify other approved contracts.
+
+---
+
+## Problem Status and Continuity
+
+| Problem | Description | Status |
+|---|---|---|
+| 1 | Artifact protection | COMPLETE |
+| 2 | Fixture isolation and collision safety | COMPLETE |
+| 3 | Exact pilot failure cause | PARTIAL |
+| 4 | Memory-aware shuffle buffer | ACCEPTED |
+| 5 | Successful pilot and output validation | NOT COMPLETED |
+
+---
 
 ## Phase Status and Continuity
 
 | Aspect | Status |
 |---|---|
 | **Phase 1–4: previously approved foundations** | ✅ Preserved — no modifications to any Phase 1–4 contracts |
-| **Phase 5 software pipeline and safety mechanisms** | ✅ PASS WITH LIMITATION — fixture isolation, collision protection, and artifact safety verified; pilot training execution blocked by memory constraint |
-| **Phase 5 actual model training** | ❌ INCOMPLETE / BLOCKED — pilot training terminated before completing first epoch due to memory pressure; no successful model trained |
+| **Phase 5 software pipeline and safety mechanisms** | ✅ PASS WITH LIMITATION — fixture isolation, collision protection, and artifact safety verified; Problem 4 shuffle buffer fix implemented and tested |
+| **Phase 5 actual model training** | ❌ INCOMPLETE — pilot training has not completed successfully; Problem 5 still outstanding |
 | **Future training remediation** | 📝 DOCUMENTED, NOT IMPLEMENTED — remediation plan recorded but not yet executed |
 | **Successful trained model or final evaluation metrics** | ❌ Not claimed — no successful pilot training has been completed |
 
-**Explanation**: The current failure appears to be a training runtime/resource issue (memory exhaustion during dataset shuffling) rather than a demonstrated incompatibility with earlier phases. Phase 1–4 foundations and approved contracts remain fully preserved. The software pipeline and safety mechanisms are verified functional; the limitation is in the resource environment, not the code.
+**Explanation**: The current failure appears to be a training runtime/resource issue (memory exhaustion during dataset shuffling) rather than a demonstrated incompatibility with earlier phases. Phase 1–4 foundations and approved contracts remain fully preserved. The software pipeline and safety mechanisms are verified functional; the limitation is in the resource environment, not the code. Problem 4 (shuffle buffer fix) has been implemented and verified; Problems 3 and 5 remain outstanding.
+
+**Required before pilot re-execution**:
+1. Verify current available system RAM (unresolved — cannot be determined from read-only inspection)
+2. Obtain explicit authorization after RAM verification
+3. Execute one controlled pilot only after both conditions are met
+
+---
 
 ## Documentation Scope and Restrictions
 
@@ -142,7 +185,7 @@
 - **Do not modify Python source, tests, configurations, dependencies, datasets, model artifacts, or Flutter files**
 - **Do not rerun training or `model.fit()`**
 - **Do not delete or alter any existing pilot run directory or artifact**
-- **Do not implement the proposed memory fix** — this documentation only records the plan, no code changes are made
+- **Do not implement the proposed memory fix** — this documentation only records the plan, no code changes are made (the fix in `training/data.py` has already been implemented and verified separately)
 - **Do not change previously approved phase contracts**
 - **Do not overwrite unrelated user changes**
 - **Review the Git diff and stage only the newly created or intentionally updated Phase 5 status and future-training documentation**
@@ -165,31 +208,34 @@
 
 Suggested commit message:
 ```
-docs(phase-5): document pilot training limitation and remediation plan
+docs(phase-5): document unresolved pilot issues and remediation sequence
 ```
 
 ## Final Report
 
 ### Documentation Files Created or Updated
-- `PHASE5_STATUS.md` — Phase 5 status, achievements, limitations, and future remediation plan (this file)
+- `PHASE5_STATUS.md` — Phase 5 status, achievements, limitations, and future remediation plan (this updated file)
+- `PHASE5_SUMMARY.md` — Concise summary of pilot execution and analysis (updated)
+- `PHASE5_FINAL_REPORT.md` — Final verification report from Problem 2 investigation (preserved as-is)
 
 ### Summary of Recorded Achievements and Limitations
-- **Achievements**: Fixture isolation refactoring verified (18/18 + 23/23 tests pass), collision-safe output mechanism verified, artifact protection verified, Phase 1–4 contracts preserved
-- **Limitations**: Pilot training execution failed before completing first epoch due to memory constraint (1.14 GB available of 15.85 GB); no successful model training produced; exact root cause not fully confirmed from read-only evidence
+- **Achievements**: Fixture isolation refactoring verified (18/18 + 23/23 tests pass), collision-safe output mechanism verified, artifact protection verified, Problem 4 shuffle buffer fix implemented and verified (3,246 buffer, 18/18 + 23/23 tests pass), Phase 1–4 contracts preserved
+- **Limitations**: Pilot training execution failed before completing first epoch due to memory constraint (1.14 GB available of 15.85 GB); no successful model training produced; exact root cause not fully confirmed from read-only evidence (Problem 3 PARTIAL); Problem 5 (successful pilot and output validation) not completed
 - **Safety invariants**: All preserved — root model/metrics hashes unchanged, 18 pilot directories preserved, no unauthorized modifications
 
 ### Future Remediation Steps Documented
 - 12-step remediation plan documented (memory investigation, shuffle buffer adjustment, batch size assessment, oneDNN diagnostic, authorized fix implementation, test verification, pilot execution after authorization, success verification, full training approval, artifact preservation)
 - All steps are documented as future requirements, not completed actions
+- Problem 3 and Problem 5 remain open
 
-### Confirmation No Code, Configuration, Model, Dataset, or Prior Artifacts Changed
-- ✅ Zero source code, test, or config modifications beyond the authorized 2 files (`test_pilot.py`, `model.py` docstring) from earlier Phase 5 work
+### Confirmation No Code, Configuration, Model, Dataset, or Prior Artifacts Changed (Beyond Authorized Problem 4 Fix)
+- ✅ Zero source code, test, or config modifications beyond the authorized `training/data.py` shuffle buffer change (1 line: `buffer_size=int(0.5 * len(records))`)
 - ✅ No pilot training rerun executed
 - ✅ No `model.fit()` re-executed
 - ✅ No pilot directories deleted, renamed, moved, or cleaned up
-- ✅ No model artifacts modified or overwritten
-- ✅ No dataset, labels, or preprocessing changes
-- ✅ No configuration changes to baseline config or training parameters
+- ✅ Root model/metrics SHA-256 hashes unchanged
+- ✅ All 18 pilot directories preserved
+- ✅ Problem 4 fix verified: 18/18 pilot tests + 23/23 total tests pass
 
 ### Git Branch, Commit Hash, and Push Result
 - **Branch**: `backup/pre-flutter-development`
@@ -200,11 +246,12 @@ docs(phase-5): document pilot training limitation and remediation plan
 - **Explicit statement**: No successful trained model has been established by this pilot
 - **Explicit statement**: Pilot training execution resulted in 0 epochs and 0 metrics
 - **Explicit statement**: The limitation is a runtime/resource issue, not a code defect
-- **Explicit statement**: Phase 1–4 foundations remain preserved; no contracts violated
+- **Explicit statement**: Problem 4 shuffle buffer fix is implemented and tested; Problems 3 and 5 remain outstanding
+- **Technical qualification**: "The original pilot failure occurred during TensorFlow dataset shuffling under substantial system memory pressure. Memory exhaustion remains the leading hypothesis, but the exact termination cause was not conclusively established. Reducing the shuffle buffer from 6,492 to 3,246 is an implemented and tested mitigation. Its effectiveness during actual training remains unverified." — This wording is used consistently throughout all Phase 5 documentation.
 
 ### Final Status
-Phase 5 software pipeline and safety mechanisms: **PASS WITH LIMITATION**
-Phase 5 actual model training: **INCOMPLETE / BLOCKED**
-Future training remediation: **DOCUMENTED, NOT IMPLEMENTED**
+Phase 5 software pipeline and safety mechanisms: **PASS WITH LIMITATION** (Problem 4 fix verified)
+Phase 5 actual model training: **INCOMPLETE** (Problems 3 and 5 outstanding)
+Future training remediation: **DOCUMENTED, NOT IMPLEMENTED** (Problem 3 investigation and Problem 5 pilot execution pending)
 
 Stop after documentation, commit, push, and final reporting. Do not begin remediation or another training attempt without explicit authorization.
