@@ -1,6 +1,6 @@
 # AgriScan AI Service — Documentation
 
-**Status:** Phase 1 design, **decisions D1–D7 finalized** (2026-12-22). No implementation code exists.
+**Status:** Phase 1 design, **decisions D1–D7 finalized** (2026-12-22). Documentation only. No Python implementation.
 
 | Document | Content |
 |---|---|
