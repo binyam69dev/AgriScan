@@ -2,24 +2,28 @@
 
 ## Project Status
 
-**Phase 1 — Requirements, System Analysis, and Software Design**
+**Phase 1 — Requirements, System Analysis, and Software Design: Approved**
+**Phase 2 — Backend Foundation: Approved and implemented**
 
-- Phase 1 design decisions D1–D7 finalized on 2026-12-22.
-- Documentation and design stage.
-- No Phase 2 implementation has been authorized.
+- Phase 1 design decisions D1–D7 finalized and approved on 2026-12-22.
+- Phase 2 provides the Flask backend foundation, centralized configuration, `GET /api/health`, foundational JSON error handling, safe logging, startup entry point, and automated tests.
+- Phase 1 and Phase 2 documentation and implementation are finalized and verified.
+- Phase 3 — AI Service and Providers has not started and requires explicit user authorization.
 - Physical robot hardware is not required for the planned software development, AI training, or simulation work.
 
 ## Project Overview
 
 AgriScan is an agricultural software project designed to support plant health detection through AI-based image analysis and provide a foundation for future agricultural robot integration.
 
-The software is planned to use a Python Flask backend, an independent AI service, a trained image-classification model, and software simulation.
+The software uses a Python Flask backend foundation with an independent AI service, a trained image-classification model, and software simulation planned for later phases.
 
 The project is developed incrementally through seven defined phases. Each phase must preserve approved requirements, architecture, interfaces, and decisions from earlier phases.
 
 ## Documentation
 
-The following documents define the approved Phase 1 design and planning baseline.
+### Phase 1 — Requirements and Design
+
+The following documents define the approved Phase 1 design and planning baseline at the repository root.
 
 | Document                                                                | Content                                                            |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
@@ -33,13 +37,23 @@ The following documents define the approved Phase 1 design and planning baseline
 | [testing-and-acceptance.md](testing-and-acceptance.md)                   | Test strategy, verification, and acceptance criteria               |
 | [phase-1-requirements-and-design.md](phase-1-requirements-and-design.md) | Phase 1 scope, design record, and verification evidence            |
 
+### Phase 2 — Backend Foundation
+
+The following Phase 2 documents are in `docs/`.
+
+| Document                                                                | Content                                                                 |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [docs/phase-2-backend-foundation.md](docs/phase-2-backend-foundation.md) | Phase 2 scope, backend architecture, contracts, setup, and evidence     |
+| [docs/configuration.md](docs/configuration.md)                           | `HOST` and `PORT` configuration, validation, and startup failure behavior |
+| [docs/installation-and-setup.md](docs/installation-and-setup.md)         | Windows PowerShell installation, test, and startup instructions         |
+| [docs/running-and-testing.md](docs/running-and-testing.md)               | Runtime behavior, health checks, test results, and troubleshooting      |
+
 ## Planned Documentation
 
 Additional documentation will be created in the phase responsible for producing and verifying the relevant implementation or evidence.
 
 | Phase | Planned Documents                                                                                                         |
 | ----- | ------------------------------------------------------------------------------------------------------------------------- |
-| 2     | `phase-2-backend-foundation.md`, `configuration.md`, `installation-and-setup.md`, `running-and-testing.md`        |
 | 3     | `phase-3-ai-service-architecture.md`, `team-development-guide.md`, `github-and-data-management.md`, `glossary.md` |
 | 4     | `phase-4-prediction-api-and-image-processing.md`, `troubleshooting.md`                                                |
 | 5     | `phase-5-dataset-preparation.md`                                                                                        |
@@ -70,12 +84,12 @@ These documents are planned and are not considered completed or verified until t
 | 6     | AI model training and evaluation                               |
 | 7     | Model integration, end-to-end testing, and software simulation |
 
-See [development-roadmap.md](development-roadmap.md) for the detailed plan and phase boundaries.
+See [development-roadmap.md](development-roadmap.md) for the detailed phase plan and approval gates.
 
 ## Current Development Status
 
-**Phase 1:** Documentation prepared and committed. Final review and explicit approval remain required before Phase 2 begins.
+**Phase 1:** Approved — requirements, architecture, decisions D1–D7, contracts, and roadmap approved.
 
-**Next planned phase:** Phase 2 — Backend Foundation.
+**Phase 2:** Approved — Flask backend foundation implemented and documented with `GET /api/health`, configuration, JSON errors, safe logging, startup behavior, and verified automated tests.
 
-No implementation phase is automatically authorized by completion of documentation or a Git commit.
+**Phase 3:** Not started. It requires explicit user authorization; no implementation phase is automatically authorized by this README or by completion of earlier phases.
