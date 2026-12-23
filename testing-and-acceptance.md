@@ -135,14 +135,16 @@ Actual upload size, format, and image decoding validation belong to Phase 4. Pil
 Verify:
 
 - Backend application starts successfully.
-- Configuration validation behaves as approved.
+- Configuration validation behaves as approved, including `HOST=127.0.0.1`, `PORT=5000`, and `DEBUG=False` defaults.
+- Invalid configuration is caught at startup, prints a concise safe stderr message, exits with status `1`, emits no traceback, and starts no server or listener.
 - `GET /api/health` returns HTTP 200.
-- Health response exactly matches `{"status":"ok"}`.
+- Health response exactly matches `{"status":"ok"}` with no trailing newline or extra whitespace.
 - Health works without AI providers, TensorFlow, or model artifacts.
 - Unknown routes return the approved 404 response.
 - Unsupported methods return the approved 405 response.
 - Unexpected backend errors return the approved 500 response.
-- Error responses use the approved JSON structure.
+- Error responses use the approved JSON structure and exact Phase 2 messages.
+- Logs do not expose tested secrets, request query values, exception details, or tracebacks.
 
 Phase 2 must not require `/api/predict`, image preprocessing, AI provider logic, or TensorFlow.
 
@@ -301,6 +303,8 @@ Failing tests must not be deleted, weakened, skipped, or hidden simply to make a
 | 5     | Verified dataset source, manifests, grouping, splits, duplicate analysis, and leakage report                        |
 | 6     | Approved six-class training configuration, pilot/full run evidence as authorized, evaluation, artifact, and metrics |
 | 7     | Real model integration, API compatibility, simulation, end-to-end tests, and regression evidence                    |
+
+Phase 1 and Phase 2 have been reviewed and explicitly approved by the project owner. Phase 2 verification evidence is recorded in `docs/phase-2-backend-foundation.md` and `docs/running-and-testing.md`. Phases 3–7 remain planned.
 
 No phase automatically authorizes the next phase.
 

@@ -383,4 +383,12 @@ No phase may begin without explicit user approval.
 
 This document records the approved target architecture and responsibilities. Implementation is incremental and must follow the authorized phase roadmap.
 
-No architecture redesign or phase advancement is authorized by this document alone.
+Phase 1 design and Phase 2 are approved. Phase 2 implements only the approved backend foundation subset under `backend/`:
+
+- `backend/app/__init__.py` — Flask application factory, configuration integration, logging, health blueprint registration, and 404/405/500 JSON error handlers.
+- `backend/app/config.py` — Phase 2 `HOST`/`PORT` defaults, loading, and validation.
+- `backend/app/routes/health.py` — `GET /api/health`.
+- `backend/app/routes/__init__.py` and `backend/app/services/__init__.py` — package markers only.
+- `backend/main.py`, `backend/requirements.txt`, `backend/requirements-dev.txt`, and `backend/tests/`.
+
+All other target modules and folders remain planned for Phases 3–7. No AI service, prediction endpoint, dataset, training, model, simulation, or Flutter implementation exists in Phase 2. No architecture redesign or phase advancement is authorized by this document alone.
