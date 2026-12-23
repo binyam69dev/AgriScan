@@ -13,7 +13,7 @@ The physical robot is not required for dataset preparation, training, or evaluat
 
 ### Approved dataset baseline
 
-The previously approved Phase 4 dataset baseline is:
+The approved dataset baseline is:
 
 - Dataset: PlantVillage tomato leaf images
 - Hugging Face repository: `mohanty/PlantVillage`
@@ -74,7 +74,7 @@ The approved preparation workflow is:
 
 ### Existing preparation evidence
 
-The current Phase 4 preparation record reports:
+The current dataset preparation record reports:
 
 - Original image count: 9,350
 - Retained images after G2: 9,333
@@ -120,7 +120,7 @@ Until licensing is resolved:
 
 - Architecture: MobileNetV2
 - Initial weights: ImageNet pretrained weights
-- Input shape: `(224, 224, 3)`
+- Per-image model input shape: `(224, 224, 3)` (shared preprocessing supplies a batched input with shape `(1, 224, 224, 3)`)
 - Input image range before model rescaling: `[0,1]`
 - Model performs its approved internal rescaling to `[-1,1]`
 - CPU-based training and inference must remain supported

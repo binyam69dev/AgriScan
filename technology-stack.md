@@ -78,6 +78,8 @@ The check does not establish:
 - TensorFlow inference correctness
 - Model accuracy or production readiness
 
+Phase 2 backend dependency verification on 2026-12-23 installed the exact pins `Flask==3.1.3`, `Werkzeug==3.1.9`, and `pytest==9.2.0` in a newly created clean Python 3.11.9 virtual environment outside the repository and passed the 55-test backend suite. This verifies the Phase 2 dependency baseline only; it does not establish compatibility for later-phase dependencies.
+
 Runtime preprocessing output comparison between Pillow 10.4.0 and Pillow 13.0.0 remains unverified under decision D1.
 
 Pillow 13.0.0 must remain a proposed dependency until compatibility testing, output parity verification, and explicit approval are completed.

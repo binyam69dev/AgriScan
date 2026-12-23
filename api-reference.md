@@ -6,7 +6,9 @@ This document defines the planned AgriScan HTTP API and AI prediction response c
 
 The contracts are design specifications and must not be described as implemented or verified until their owning phases complete the required tests.
 
-- `GET /api/health` belongs to Phase 2.
+Implementation status (2026-12-23): Phase 2 implements and verifies `GET /api/health`, the foundational 404/405/500 JSON error responses, centralized `HOST`/`PORT` configuration, safe logging, and the backend startup foundation. All other endpoints, provider contracts, preprocessing, upload validation, and prediction behavior remain planned for later phases.
+
+- `GET /api/health` belongs to Phase 2 and is implemented and verified.
 - AI provider contracts and confidence rules belong to Phase 3.
 - `POST /api/predict`, real image upload reception, validation, decoding, preprocessing, and prediction coordination belong to Phase 4.
 - Real-model provider integration belongs to Phase 7.
@@ -29,7 +31,7 @@ HTTP `200`
 }
 ```
 
-The response must match the approved contract exactly.
+The exact response body bytes are `{"status":"ok"}` with no trailing newline or extra whitespace, and the content type is `application/json`. The response must match the approved contract exactly.
 
 ### Independence Requirement
 
@@ -173,6 +175,18 @@ Errors use the following JSON structure:
 | 415  | `UNSUPPORTED_FORMAT`   | Actual image content is not JPEG or PNG                                      |
 | 500  | `INTERNAL_ERROR`       | Unexpected backend or internal failure                                       |
 | 503  | `PROVIDER_UNAVAILABLE` | Required provider or model artifact is unavailable                           |
+
+### Phase 2 implemented error messages
+
+The Phase 2 foundational error responses use the envelope above with these exact messages:
+
+| HTTP | Code | Message |
+|---|---|---|
+| `404` | `NOT_FOUND` | `The requested resource was not found.` |
+| `405` | `METHOD_NOT_ALLOWED` | `The requested method is not allowed for this resource.` |
+| `500` | `INTERNAL_ERROR` | `An unexpected internal error occurred.` |
+
+Messages for later-phase error codes are defined by their owning phases. The 500 response is generic and must not include exception messages, class names, tracebacks, or request secrets.
 
 ### Error Ownership and Phase Boundaries
 
