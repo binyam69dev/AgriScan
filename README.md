@@ -8,7 +8,7 @@
 - Phase 1 design decisions D1–D7 finalized and approved on 2026-12-22.
 - Phase 2 provides the Flask backend foundation, centralized configuration, `GET /api/health`, foundational JSON error handling, safe logging, startup entry point, and automated tests.
 - Phase 1 and Phase 2 documentation and implementation are finalized and verified.
-- Phase 3 — AI Service and Providers has not started and requires explicit user authorization.
+- Phase 3 — AI Service and Providers: Approved — implementation complete, all 56 tests passing, documentation complete.
 - Physical robot hardware is not required for the planned software development, AI training, or simulation work.
 
 ## Project Overview
@@ -48,13 +48,23 @@ The following Phase 2 documents are in `docs/`.
 | [docs/installation-and-setup.md](docs/installation-and-setup.md)         | Windows PowerShell installation, test, and startup instructions         |
 | [docs/running-and-testing.md](docs/running-and-testing.md)               | Runtime behavior, health checks, test results, and troubleshooting      |
 
+### Phase 3 — AI Service Foundation
+
+The following Phase 3 documents are at the repository root.
+
+| Document                                                                 | Content                                                                 |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [phase-3-ai-service-architecture.md](phase-3-ai-service-architecture.md) | Phase 3 architecture, provider interface, preprocessing contract, confidence rule, error contracts |
+| [team-development-guide.md](team-development-guide.md)                   | Team setup, workflow, environment setup, test commands |
+| [github-and-data-management.md](github-and-data-management.md)           | Git workflow, dataset/model management, secrets handling, reproducibility |
+| [glossary.md](glossary.md)                                               | Terminology, decision rules, phase responsibilities |
+
 ## Planned Documentation
 
 Additional documentation will be created in the phase responsible for producing and verifying the relevant implementation or evidence.
 
 | Phase | Planned Documents                                                                                                         |
 | ----- | ------------------------------------------------------------------------------------------------------------------------- |
-| 3     | `phase-3-ai-service-architecture.md`, `team-development-guide.md`, `github-and-data-management.md`, `glossary.md` |
 | 4     | `phase-4-prediction-api-and-image-processing.md`, `troubleshooting.md`                                                |
 | 5     | `phase-5-dataset-preparation.md`                                                                                        |
 | 6     | `phase-6-model-training-and-evaluation.md`                                                                              |
