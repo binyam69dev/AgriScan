@@ -304,7 +304,7 @@ Failing tests must not be deleted, weakened, skipped, or hidden simply to make a
 | 6     | Approved six-class training configuration, pilot/full run evidence as authorized, evaluation, artifact, and metrics |
 | 7     | Real model integration, API compatibility, simulation, end-to-end tests, and regression evidence                    |
 
-Phase 1 and Phase 2 have been reviewed and explicitly approved by the project owner. Phase 2 verification evidence is recorded in `docs/phase-2-backend-foundation.md` and `docs/running-and-testing.md`. Phases 3–7 remain planned.
+Phase 1, Phase 2, Phase 3, and Phase 4 have been reviewed and explicitly approved by the project owner. Phase 2 verification evidence is recorded in `docs/phase-2-backend-foundation.md` and `docs/running-and-testing.md`. Phase 4 verification evidence is recorded in `backend/tests/test_predict.py` and `phase-4-prediction-api-and-image-processing.md`. Phases 5–7 remain planned.
 
 No phase automatically authorizes the next phase.
 

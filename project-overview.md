@@ -231,6 +231,8 @@ The endpoint must support the approved error handling and validation behavior.
 
 - **Phase 1 — Requirements, System Analysis, and Software Design:** Approved.
 - **Phase 2 — Backend Foundation:** Approved; implements the Flask application factory, `HOST`/`PORT` configuration, `GET /api/health`, foundational JSON errors, safe logging, startup entry point, dependencies, and backend tests under `backend/` and `docs/`. The health contract remains byte-exact and independent of AI services and model artifacts.
-- **Phases 3–7:** Planned and not started. No Phase 3 implementation is authorized by this document.
+- **Phase 3 — AI Service and Providers:** Approved — implementation complete, documentation complete.
+- **Phase 4 — Prediction API and Image Processing:** Approved — implementation complete, documentation complete.
+- **Phases 5–7:** Planned and not started.
 
-Phase 2 implements only its approved responsibilities. No `ai_services/`, `ai_training/`, `simulation/`, `models/`, `data/`, or `backend/app/routes/predict.py` exists yet.
+Phase 2 implements only its approved responsibilities. `ai_services/`, `backend/app/routes/predict.py`, `backend/app/services/prediction.py`, and `backend/tests/test_predict.py` are implemented under Phases 3 and 4. `data/raw/` contains the downloaded PlantVillage dataset archive awaiting Phase 5 preparation.

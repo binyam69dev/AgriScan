@@ -70,7 +70,7 @@ Per `development-roadmap.md` and `testing-and-acceptance.md`:
 - Commit and push occur only after the user approves the exact file list and completed phase.
 - A phase is not considered complete merely because implementation has started.
 - No phase automatically authorizes the next phase.
-- Phase 1 and Phase 2 have been reviewed and explicitly approved. Phases 3–7 remain planned.
+- Phase 1, Phase 2, Phase 3, and Phase 4 have been reviewed and explicitly approved. Phases 5–7 remain planned.
 
 ## 5. Protected and Locally Maintained Files
 
@@ -104,7 +104,7 @@ The following files are protected and must not be modified, deleted, staged, or 
 
 Raw and processed dataset images are large binary files that must not be casually committed.
 
-**Recommended exclusion pattern (not yet created in `.gitignore`):**
+**Exclusion pattern implemented in root `.gitignore`:**
 
 ```gitignore
 data/**
@@ -118,18 +118,18 @@ data/**
 - `!data/.gitkeep` re-includes the placeholder file so the directory structure can be tracked.
 - `data/**` is the more robust pattern for complete recursive exclusion.
 
-This pattern is **recommended but not yet implemented**. No `.gitignore` file exists in the repository.
+This pattern is implemented in the root `.gitignore`.
 
 ## 8. Model Artifact Exclusions
 
-**Recommended exclusion pattern (not yet created in `.gitignore`):**
+**Exclusion pattern implemented in root `.gitignore`:**
 
 ```gitignore
 models/**
 !models/.gitkeep
 ```
 
-This excludes trained model artifacts under `models/` while allowing a `.gitkeep` placeholder. Not yet implemented.
+This excludes trained model artifacts under `models/` while allowing a `.gitkeep` placeholder. Implemented in the root `.gitignore`.
 
 ## 9. Secrets, `.env`, and Environment Files
 
@@ -143,7 +143,7 @@ This excludes trained model artifacts under `models/` while allowing a `.gitkeep
 
 **Current state:** No `.env` or `.env.example` file exists in the repository. `technology-stack.md` states that `.env.example` is a template and must not contain secrets.
 
-**Recommended exclusion (not yet created in `.gitignore`):**
+**Exclusion implemented in root `.gitignore`:**
 
 ```gitignore
 .env
@@ -157,7 +157,7 @@ secrets.*
 
 ## 10. Caches, Logs, and Temporary Files
 
-**Recommended exclusions (not yet created in `.gitignore`):**
+**Exclusions implemented in root `.gitignore`:**
 
 | Pattern | Purpose |
 |---------|---------|
@@ -168,7 +168,7 @@ secrets.*
 | `.idea/`, `.vscode/`, `*.swp`, `*.swo` | IDE files |
 | `.DS_Store`, `Thumbs.db` | OS files |
 
-None of these exclusions are currently enforced because no `.gitignore` exists.
+These exclusions are enforced by the root `.gitignore`.
 
 **Patterns that could unintentionally exclude approved files:** None of the above patterns match source code, documentation, or approved configuration files. `data/**` and `models/**` only match under those specific directories which do not exist yet.
 

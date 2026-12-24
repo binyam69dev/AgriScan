@@ -150,7 +150,7 @@ Phase 2 backend configuration (`docs/configuration.md`):
 | `HOST` | `127.0.0.1` | Backend bind host |
 | `PORT` | `5000` | Backend bind port |
 
-Phase 3 planned configuration (`technology-stack.md` configuration baseline):
+Phase 3 configuration (`technology-stack.md` configuration baseline):
 
 | Variable | Default | Phase | Description |
 |----------|---------|-------|-------------|
