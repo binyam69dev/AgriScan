@@ -2,15 +2,15 @@
 
 ## 1. Status and Scope
 
-This document defines the planned AgriScan HTTP API and AI prediction response contract.
+This document defines the AgriScan HTTP API and AI prediction response contract.
 
-The contracts are design specifications and must not be described as implemented or verified until their owning phases complete the required tests.
+The contracts are design specifications verified by their owning phases through testing.
 
-Implementation status (2026-12-23): Phase 2 implements and verifies `GET /api/health`, the foundational 404/405/500 JSON error responses, centralized `HOST`/`PORT` configuration, safe logging, and the backend startup foundation. All other endpoints, provider contracts, preprocessing, upload validation, and prediction behavior remain planned for later phases.
+Implementation status: Phase 2 implements and verifies `GET /api/health`, the foundational 404/405/500 JSON error responses, centralized `HOST`/`PORT` configuration, safe logging, and the backend startup foundation. Phase 4 implements and verifies `POST /api/predict`, real image upload reception, validation, decoding, preprocessing, and prediction coordination. Real-model provider integration remains planned for Phase 7.
 
 - `GET /api/health` belongs to Phase 2 and is implemented and verified.
 - AI provider contracts and confidence rules belong to Phase 3.
-- `POST /api/predict`, real image upload reception, validation, decoding, preprocessing, and prediction coordination belong to Phase 4.
+- `POST /api/predict` belongs to Phase 4 and is implemented and verified.
 - Real-model provider integration belongs to Phase 7.
 
 ## 2. GET /api/health

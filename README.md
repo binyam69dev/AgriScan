@@ -71,7 +71,7 @@ Additional documentation will be created in the phase responsible for producing 
 | 6     | `phase-6-model-training-and-evaluation.md`                                                                              |
 | 7     | `phase-7-model-integration-and-simulation.md`, `integration-guide.md`, `limitations-and-future-work.md`             |
 
-These documents are planned and are not considered completed or verified until their assigned phases produce and review them.
+Documents are considered completed and verified once their assigned phases produce and review them. Completed documentation is marked accordingly in the table above; remaining entries are planned for their respective phases.
 
 ## Development Principles
 
