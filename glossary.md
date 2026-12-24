@@ -61,7 +61,7 @@ Provide consistent, unambiguous definitions for project terminology to avoid con
 | Term | Definition |
 |------|-----------|
 | Backend | The Flask HTTP application under `backend/` providing application factory, configuration, health endpoint, error handling, logging, and startup. Owned by Phase 2. |
-| API | The HTTP interface. Phase 2 provides `GET /api/health`. Phase 4 will provide `POST /api/predict`. |
+| API | The HTTP interface. Phase 2 provides `GET /api/health`. Phase 4 provides `POST /api/predict`. |
 | Health endpoint | `GET /api/health` returning HTTP `200` with exact body `{"status":"ok"}`. Independent of AI providers, model artifacts, TensorFlow, preprocessing, and prediction logic. |
 | Simulation | Hardware-free software simulation under `simulation/`, owned by Phase 7. Uses mock clients, sample images, and software workflows. No physical robot or ESP32-CAM required. |
 | Hardware integration | Future integration with physical camera and robot. Not available for Phase 1–3. Requires authentication and network security review before LAN or hardware exposure. |

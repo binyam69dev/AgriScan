@@ -149,7 +149,7 @@ This endpoint is part of the Phase 2 backend foundation.
 
 `POST /api/predict`
 
-The prediction endpoint is planned for Phase 4.
+The prediction endpoint is implemented in Phase 4.
 
 It will:
 
