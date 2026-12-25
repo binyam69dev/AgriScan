@@ -226,7 +226,7 @@ Remove-Item Env:PORT -ErrorAction SilentlyContinue
 | Keras provider placeholder | Implemented and verified | Phase 3 |
 | Preprocessing foundation | Implemented and verified | Phase 3 |
 | `/api/predict` | Implemented and verified | Phase 4 |
-| Dataset preparation | Not implemented | Phase 5 (planned) |
+| Dataset preparation | Implemented and accepted with documented limitations | Phase 5 |
 | Model training | Not implemented | Phase 6 (planned) |
 | Real model integration | Not implemented | Phase 7 (planned) |
 | Software simulation | Not implemented | Phase 7 (planned) |
