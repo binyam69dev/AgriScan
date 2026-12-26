@@ -1,0 +1,10 @@
+{
+  "seed": 42,
+  "reproducible": true,
+  "total_groups": 9336,
+  "split_sizes": {
+    "train": 6546,
+    "validation": 1401,
+    "test": 1403
+  }
+}
