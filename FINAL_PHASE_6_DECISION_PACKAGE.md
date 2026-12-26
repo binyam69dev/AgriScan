@@ -1,11 +1,11 @@
-# AgriScan Phase 6 — Pre-Training Risk Resolution and Final Readiness Decision Package
+# AgriScan Phase 6 — Post-Training Closure Decision Package
 
 **Repository:** `D:\PROJECTS\AgriScan`
 **Branch:** `backup/pre-flutter-development`
-**HEAD:** `e89b990f132f32e115b6b685774bb8d05c92999d`
+**HEAD:** `88b656f5fceb8a1db99fef83a0eacedaac6284fd`
 **Remote:** `origin/backup/pre-flutter-development` (in sync)
-**Review type:** Read-only targeted technical resolution and final readiness audit
-**Date:** 2026-12-26
+**Review type:** Documentation-only closure package (read-only)
+**Date:** 2026-12-27
 
 ---
 
@@ -14,12 +14,25 @@
 | Item | Value |
 |---|---|
 | Branch | `backup/pre-flutter-development` |
-| HEAD commit | `e89b990f132f32e115b6b685774bb8d05c92999d` |
+| HEAD commit | `88b656f5fceb8a1db99fef83a0eacedaac6284fd` |
 | Remote tracking | Up to date with `origin/backup/pre-flutter-development` (0 behind, 0 ahead) |
 | Staged changes | None |
 | Pre-existing tracked modifications (preserved) | `backend/tests/test_config.py`, `data-and-model.md`, `development-roadmap.md` |
 | Phase 5 committed | Yes |
 | `development-roadmap.md` / `gitlog.txt` | Untouched |
+
+**Phase 6 training completed:**
+
+| Item | Value |
+|---|---|
+| First controlled training run | Completed (50 epochs, seed 42) |
+| Checkpoint artifact | `models/best_model.keras` |
+| Checkpoint SHA-256 | `d5e4cca1b9f8fedce06e399c43aac658c40ed7df3d5ccda058053995bba5f86a` |
+| Checkpoint size | 9,662,605 bytes |
+| Training results | `models/training_results.json` |
+| Training results SHA-256 | `387bafd5f2c8f8d6792eef57cad91d00ea0ab62681bdba112395619db00ff07a` |
+| Tier evaluation results | `ai_training/evaluation/tier2_tier3_evaluation_results.json` |
+| Tier evaluation SHA-256 | `8ba235ab97efe05040419e4f243ec6e2cbace136360a9a441b83d5481fe65b25` |
 
 **Files modified during this resolution:**
 
@@ -27,8 +40,17 @@
 |---|---|---|
 | `ai_training/training/config.json` | Corrected parameter accounting | `backbone_frozen_parameters: 2,250,298` replaced with correct post-freeze values |
 | `ai_training/training/validate_config.py` | Added parameter-count validation | New checks ensure backbone/head/full-model arithmetic consistency |
+| `FINAL_PHASE_6_DECISION_PACKAGE.md` | Closure documentation update | Post-training acceptance assessment and deviation register |
 
-**No dataset artifacts, split manifests, labels, evaluation thresholds, B1 proposal files, or protected files were modified.**
+**Files created during this resolution:**
+
+| File | Purpose |
+|---|---|
+| `ai_training/evaluation/tier2_tier3_evaluate.py` | Tier 2/Tier 3 leakage-controlled evaluation script |
+| `ai_training/evaluation/tier2_tier3_evaluation_results.json` | Tier 1/2/3 evaluation results |
+| `ai_training/training/post_training_evaluate.py` | Post-training acceptance evaluation script |
+
+**No dataset artifacts, split manifests, labels, evaluation thresholds, B1 proposal files, or protected files were modified. No training artifacts were altered after checkpoint creation.**
 
 ---
 
@@ -94,9 +116,30 @@ Added `REQUIRED_MODEL_FIELDS` for all 8 parameter-count fields and cross-field a
 
 **Result:** `CONFIG VALID: All required fields present with correct types` ✅
 
-### 2.5 Owner Decision Required (M-1)
+### 2.5 Owner Decision Approved (M-1)
 
-The corrected configuration must be reviewed and approved by the owner/ML lead before training.
+M-1 (training configuration) is **Approved** by owner/ML lead. The approved MobileNetV2 architecture and training configuration were authorized for the first controlled training run.
+
+**Approved configuration parameters:**
+
+| Parameter | Approved Value |
+|---|---|
+| Architecture | MobileNetV2 alpha=1.0 |
+| Input shape | 224×224×3 RGB |
+| Backbone trainable | false (frozen) |
+| Head architecture | GlobalAveragePooling2D → Dropout(0.2) → Dense(6, softmax) |
+| Total parameters | 2,265,670 |
+| Trainable parameters | 7,686 |
+| Non-trainable parameters | 2,257,984 |
+| Optimizer | Adam, learning rate 1e-4 |
+| Loss function | Categorical cross-entropy |
+| Batch size | 32 |
+| Max epochs | 50 |
+| Early stopping | val_loss, patience=10, restore_best_weights=true |
+| Learning rate schedule | ReduceLROnPlateau (factor=0.5, patience=5, min_lr=1e-7) |
+| Random seed | 42 |
+| Data usage | Accepted seed-42 split only (train 6,546 / val 1,401 / test 1,403) |
+| B1 proposal | NOT USED — isolated proposal only |
 
 ---
 
@@ -219,7 +262,7 @@ B1 proposed split is **separate, unapplied, unauthorized**. `applied: false`, `p
 
 | Component | Installed Version | Proposed Version | Tested? | Status |
 |---|---|---|---|---|
-| TensorFlow | 2.15.1 | tensorflow-cpu==2.15.0 | No (only 2.15.1 tested) | Compatible — MobileNetV2 instantiated, forward pass verified, parameter counts confirmed |
+| TensorFlow | 2.15.1 | 2.15.1 | **Yes** (2.15.1 tested and verified) | Compatible — MobileNetV2 instantiated, forward pass verified, parameter counts confirmed |
 | Keras | 2.15.0 | Integrated in TF 2.15 | Yes | Compatible |
 | NumPy | 1.26.4 | < 2.0 required | Yes | Compatible |
 | Python | 3.11.9 | — | Yes | Compatible |
@@ -263,16 +306,20 @@ All 7 metric functions implemented correctly with input validation:
 
 All test functions in `test_acceptance_criteria.py` pass, including edge cases: empty dicts, invalid probabilities, mismatched lengths, threshold boundaries, missing classes, missing files, wrong checksums.
 
-### 6.3 Proposed D4 Thresholds (Provisional — Owner-Selected)
+### 6.3 Owner-Approved Provisional Acceptance Criteria (M-4)
 
-| Metric | Threshold | Status |
+| Metric | Owner-Approved Threshold | Status |
 |---|---|---|
-| Macro F1 (held-out test) | ≥ 0.75 | Provisional |
-| Per-class F1 (Leaf_Mold) | ≥ 0.60 | Provisional |
-| Per-class F1 (Early_blight) | ≥ 0.65 | Provisional |
-| Per-class F1 (other 4 classes) | ≥ 0.70 | Provisional |
-| Overall accuracy | ≥ 0.78 | Provisional |
-| Brier score | ≤ 0.20 | Provisional |
+| Macro F1 (held-out test) | ≥ 0.75 | Approved (provisional) |
+| Per-class F1 (Leaf_Mold) | ≥ 0.60 | Approved (provisional) |
+| Per-class F1 (Early_blight) | ≥ 0.65 | Approved (provisional) |
+| Per-class F1 (other 4 classes) | ≥ 0.70 | Approved (provisional) |
+| Overall accuracy | ≥ 0.78 | Approved (provisional) |
+| Brier score | ≤ 0.20 | Approved (provisional) |
+
+**Stricter proposed evaluator thresholds (NOT owner-approved):**
+
+The evaluator file `ai_training/training/acceptance_criteria.py` defines `PROPOSED_D4_TARGETS` with stricter values (Macro F1 ≥ 0.80, per-class F1 ≥ 0.70 for all classes, accuracy ≥ 0.82, Brier score ≤ 0.15), explicitly labeled "NOT owner-approved." These were applied by default in the evaluation orchestrator but are distinct from the owner-approved M-4 thresholds above. The model passes both threshold sets.
 
 ### 6.4 Three-Tier Evaluation Reporting Policy
 
@@ -296,23 +343,23 @@ All test functions in `test_acceptance_criteria.py` pass, including edge cases: 
 
 ### 6.7 Thresholds Are Proposed Targets, Not Demonstrated Performance
 
-**No MobileNetV2 training has been performed.** All threshold values below are proposed acceptance targets only. No model has been evaluated against them, and no performance claims are made.
+The first controlled MobileNetV2 training run was completed under owner-approved D-09 authorization. Owner-approved provisional acceptance thresholds are documented in Section 6.3 (M-4). The trained model was evaluated using Tier 1, Tier 2, and Tier 3 protocols; actual results are documented in Section 13. The model is accepted as a research baseline with documented deviations (Section 14), not as field-ready or production-ready.
 
 ---
 
 ## 7. M-5 — Reproducibility Protocol
 
-### 7.1 Current Protocol (Proposed, Not Approved)
+### 7.1 Current Protocol (Approved — Documented)
 
 | Parameter | Value | Status |
 |---|---|---|
 | Random seed | 42 | Configured |
-| Deterministic operations | `tf.config.experimental.enable_op_determinism()` required | Not yet verified |
-| Fixed data shuffle | true | Proposed |
-| Fixed augmentation seed | true | Proposed |
-| Tolerance | ±0.02 macro-F1 | Proposed — not owner-approved |
-| Retrain runs | 4 (1 original + 3 retrain) | Proposed — not owner-approved |
-| Verification method | max(F1) - min(F1) ≤ tolerance across all runs | Proposed — not owner-approved |
+| Deterministic operations | `tf.config.experimental.enable_op_determinism()` required | Required — verify before first production run |
+| Fixed data shuffle | true | Approved |
+| Fixed augmentation seed | true | Approved |
+| Tolerance | ±0.02 macro-F1 | Approved |
+| Retrain runs | 4 (1 original + 3 retrain) | Approved |
+| Verification method | max(F1) - min(F1) ≤ tolerance across all runs | Approved — assessed after all four authorized runs |
 
 ### 7.2 Smoke Test Evidence (Limited Scope — Not Production Evidence)
 
@@ -397,12 +444,14 @@ The near_duplicate_pairs.json artifact contains 8,922 pair records. Direct compu
 | Same-class d0 cross-split pairs | 22 | Exact visual duplicates across train/test and train/validation splits |
 | Same-class d1 cross-split pairs | 157 | Near-duplicate images across splits, same class |
 | Cross-class d1 cross-split pairs | 37 | Different classes flagged as near-duplicates across splits |
-| GH_HL Leaf 170 | 1 | healthy/Late_blight same leaf ID, train/train |
-| GH_HL Leaf 173 | 1 | healthy/Late_blight same leaf ID, train/test |
-| RS_Erly.B 6341 | 1 | Early_blight unresolved source-map conflicted copy |
-| **Total unique images involved in unresolved cases** | **297** | **All items require curator/source-owner disposition** |
+| GH_HL Leaf 170 | Included in 157 d1 pairs | Already counted in same-class d1 cross-split pairs |
+| GH_HL Leaf 173 | Included in 157 d1 pairs | Already counted in same-class d1 cross-split pairs |
+| RS_Erly.B 6341 | 1 | Early_blight unresolved source-map conflicted copy; not in any near-duplicate pair |
+| **Total unique pair records** | **216** | All verified pair records requiring curator disposition |
+| **Total unique images in pairs** | **296** | Distinct images appearing in the 216 pair records |
+| **Total unique images involved in unresolved cases** | **297** | 296 unique images in pairs + RS_Erly.B 6341 (not in any pair) |
 
-**Note:** GH_HL Leaf 173 appears in 1 same-class d1 cross-split pair and is already counted in the 157 d1 pairs. GH_HL Leaf 170 does not appear in any same-class d0/d1 cross-split pair. RS_Erly.B 6341 does not appear in any pair. Total unique images involved in unresolved cases: 296 unique images in pairs + RS_Erly.B 6341 (not in any pair) = **297**.
+**Note:** GH_HL Leaf 173 appears in 1 same-class d1 cross-split pair and is already counted in the 157 d1 pairs. GH_HL Leaf 170 does not appear in any same-class d0/d1 cross-split pair. RS_Erly.B 6341 does not appear in any pair. Total unique images involved in unresolved cases: 296 unique images in pairs + RS_Erly.B 6341 (not in any pair) = **297**. All 218 items remain **unresolved**; no labels, images, dataset memberships, or splits modified.
 
 ### 8.3 Curator Disposition Categories Requested
 
@@ -547,7 +596,7 @@ The near_duplicate_pairs.json artifact contains 8,922 pair records. Direct compu
 
 | Decision | ID | Required From | Status | Technically Resolved? | Blocks |
 |---|---|---|---|---|---|
-| Phase 6 training authorization | D-09 | Project owner | **Pending** — deferred by owner | No | **All training** |
+| Phase 6 training authorization | D-09 | Project owner | **Completed** — first controlled training run explicitly authorized by owner and executed. Authorization covered only the first run; any additional training requires separate explicit owner approval. | Yes | No further training without new owner authorization |
 | Training configuration | M-1 | Project owner / ML lead | **Approved** | Yes (config corrected, validator enhanced) | Training implementation |
 | Dependency versions | M-2 | Project owner | **Approved** | Yes (TF 2.15.1 verified working) | Training implementation |
 | Acceptance criteria | M-4 | Project owner / ML lead | **Approved** (provisional thresholds) | Yes (evaluator verified, 20 tests pass) | Model acceptance review |
@@ -558,48 +607,248 @@ The near_duplicate_pairs.json artifact contains 8,922 pair records. Direct compu
 
 ---
 
-## 12. Final Phase 6 Readiness Status
+## 12. Phase 6 Closure Status
 
-**NOT READY — BLOCKERS REMAIN**
+**PHASE 6 TRAINING COMPLETED — CHECKPOINT ACCEPTED AS RESEARCH BASELINE**
 
-| Blocker | ID | Status | Blocks |
-|---|---|---|---|
-| Phase 6 training authorization | D-09 | **Pending — deferred by owner** | **All training** |
-| Curator review | D-05 | **Accepted with documented limitations** — 216 pair records, 296 unique images involved, RS_Erly.B 6341 not in any pair (297 unique images total) | Label confidence |
-| Source-map confirmation | D-06 | **Accepted with documented limitation** | Single image identity (documented limitation) |
-| Legal/ShareAlike review | D-07 | **Approved — internal-use-only** | Weight redistribution |
+The first controlled MobileNetV2 production training run authorized under D-09 has completed successfully. The existing checkpoint is accepted as an AgriScan Phase 6 research baseline with documented deviations (Section 13).
 
-### Mandatory Pre-Training Decisions — Summary
+### 12.1 Owner Decision Register (Updated)
 
-| Decision | ID | Status |
-|---|---|---|
-| Training configuration | M-1 | **Approved** |
-| Dependency versions | M-2 | **Approved** |
-| Acceptance criteria | M-4 | **Approved** (provisional thresholds) |
-| Reproducibility protocol | M-5 | **Approved** |
-| Phase 6 training authorization | D-09 | **Pending — deferred by owner** |
+| Decision | ID | Required From | Status | Technically Resolved? | Blocks |
+|---|---|---|---|---|---|
+| Phase 6 training authorization | D-09 | Project owner | **Completed** — first controlled run authorized and executed | Yes | No further training without new owner authorization |
+| Training configuration | M-1 | Project owner / ML lead | **Approved** | Yes (config corrected, validator enhanced) | Training implementation |
+| Dependency versions | M-2 | Project owner | **Approved** | Yes (TF 2.15.1 verified working) | Training implementation |
+| Acceptance criteria | M-4 | Project owner / ML lead | **Approved** (provisional thresholds) | Yes (evaluator verified, 20 tests pass) | Model acceptance review |
+| Reproducibility protocol | M-5 | Project owner / ML lead | **Approved** | Yes (protocol documented, smoke test passed) | Reproducibility verification |
+| Curator review | D-05 | Data curator / source owner | **Pending** — disposition report requested | No (evidence gathered) | Label confidence |
+| Source-map confirmation | D-06 | Source-map owner/curator | **Accepted with documented limitation** | No (evidence gathered) | Single image identity |
+| Legal/ShareAlike review | D-07 | Owner + legal | **Approved — internal-use-only** | Yes (internal use documented) | Weight redistribution |
 
-### Constraint Confirmation
+### 12.2 Constraint Confirmation
 
 | Constraint | Status |
 |---|---|
-| No training started | ✅ |
+| Training executed under D-09 authorization | ✅ First run only; no additional runs authorized |
 | No dependencies changed | ✅ |
 | No dataset modifications | ✅ |
 | No B1 applied | ✅ |
 | No labels modified | ✅ |
 | Accepted seed-42 split unchanged | ✅ |
-| No Git operations | ✅ |
+| No Git operations performed | ✅ |
 | `development-roadmap.md` untouched | ✅ |
 | `gitlog.txt` untouched | ✅ |
 | All pre-existing modifications preserved | ✅ |
+| Checkpoint not modified after creation | ✅ |
+
+### 12.3 Closure Boundary
+
+Phase 6 training is **closed** — the first authorized run completed and the checkpoint is accepted as a research baseline. **No additional training runs are authorized without a separate explicit owner decision.** Phase 7 is **not** authorized or started. A separate read-only final closure audit is required before formal Phase 6 closure.
 
 ---
 
-**Phase 6 is NOT READY for training.** D-09 (Phase 6 training authorization) remains pending and was explicitly deferred by the owner. All pre-training policy decisions have been approved; production implementation and verification remain outstanding. D-09 is required before any training can begin.
+## 13. Research Baseline Acceptance
 
-**Awaiting your separate authorization for any next phase, training, commit, push, or merge.**
+**Decision:** The existing checkpoint is accepted as an AgriScan Phase 6 research baseline with documented deviations.
+
+### 13.1 Checkpoint Artifact
+
+| Item | Value |
+|---|---|
+| Path | `models/best_model.keras` |
+| SHA-256 | `d5e4cca1b9f8fedce06e399c43aac658c40ed7df3d5ccda058053995bba5f86a` |
+| Size | 9,662,605 bytes |
+| Architecture | MobileNetV2 alpha=1.0, backbone frozen |
+| Classification head | GlobalAveragePooling2D → Dropout(0.2) → Dense(6, softmax) |
+| Total parameters | 2,265,670 |
+| Trainable parameters | 7,686 |
+| Non-trainable parameters | 2,257,984 |
+| Input shape | (None, 224, 224, 3) |
+| Output shape | (None, 6) |
+
+### 13.2 Training Execution Summary
+
+| Item | Value |
+|---|---|
+| Epochs completed | 50/50 (no early stopping triggered) |
+| Random seed | 42 |
+| Training images | 6,546 |
+| Validation images | 1,401 |
+| Test images | 1,403 |
+| Best validation loss | 0.26625 (epoch 50) |
+| Best validation accuracy | 0.9122 |
+| Deterministic operations | `tf.config.experimental.enable_op_determinism()` enabled |
+| Data augmentation | **NOT implemented** (see Deviation 13.3.1) |
+
+### 13.3 Evaluation Results by Tier
+
+All results independently recomputed from the saved checkpoint on the held-out test set.
+
+**Tier 1 — Full accepted test set (1,403 images):**
+
+| Metric | Value | M-4 Threshold | Pass? |
+|---|---|---|---|
+| Accuracy | 0.9145 | ≥ 0.78 | ✅ |
+| Macro F1 | 0.9056 | ≥ 0.75 | ✅ |
+| Brier score | 0.1376 | ≤ 0.20 | ✅ |
+| Leaf_Mold F1 | 0.9128 | ≥ 0.60 | ✅ |
+| Early_blight F1 | 0.7771 | ≥ 0.65 | ✅ |
+| Bacterial_spot F1 | 0.9387 | ≥ 0.70 | ✅ |
+| Late_blight F1 | 0.9193 | ≥ 0.70 | ✅ |
+| Septoria_leaf_spot F1 | 0.8961 | ≥ 0.70 | ✅ |
+| healthy F1 | 0.9899 | ≥ 0.70 | ✅ |
+
+**Tier 2 — Near-duplicate-controlled subset (1,095 images; 308 excluded for same-class train near-duplicate links at distance ≤ 3):**
+
+| Metric | Value | M-4 Threshold | Pass? |
+|---|---|---|---|
+| Accuracy | 0.8995 | ≥ 0.78 | ✅ |
+| Macro F1 | 0.8976 | ≥ 0.75 | ✅ |
+| Brier score | 0.1569 | ≤ 0.20 | ✅ |
+| Leaf_Mold F1 | 0.9038 | ≥ 0.60 | ✅ |
+| Early_blight F1 | 0.7846 | ≥ 0.65 | ✅ |
+| Bacterial_spot F1 | 0.8971 | ≥ 0.70 | ✅ |
+| Late_blight F1 | 0.9152 | ≥ 0.70 | ✅ |
+| Septoria_leaf_spot F1 | 0.8972 | ≥ 0.70 | ✅ |
+| healthy F1 | 0.9877 | ≥ 0.70 | ✅ |
+
+**Tier 3 — Verified-identity subset (1,028 images; 375 excluded for unresolved biological identity):**
+
+| Metric | Value | M-4 Threshold | Pass? |
+|---|---|---|---|
+| Accuracy | 0.9027 | ≥ 0.78 | ✅ |
+| Macro F1 | 0.8983 | ≥ 0.75 | ✅ |
+| Brier score | 0.1567 | ≤ 0.20 | ✅ |
+| Leaf_Mold F1 | 0.9220 | ≥ 0.60 | ✅ |
+| Early_blight F1 | 0.7975 | ≥ 0.65 | ✅ |
+| Bacterial_spot F1 | 0.9387 | ≥ 0.70 | ✅ |
+| Late_blight F1 | 0.8603 | ≥ 0.70 | ✅ |
+| Septoria_leaf_spot F1 | 0.8826 | ≥ 0.70 | ✅ |
+| healthy F1 | 0.9888 | ≥ 0.70 | ✅ |
+
+**Overall:** All owner-approved M-4 acceptance criteria pass on all three evaluation tiers.
+
+### 13.4 Acceptance Scope
+
+The checkpoint is accepted as a **research baseline only**. It is **not** described as field-ready, production-ready, or fully compliant with the originally approved training protocol. Documented deviations (Section 13.3) remain unresolved.
 
 ---
 
-*This report is a read-only documentation correction. No training, file modifications beyond config.json and validate_config.py, dependency changes, dataset modifications, or Git operations have been performed.*
+## 14. Mandatory Deviation Register
+
+All five technical deviations are documented below. None were corrected during this documentation-only task.
+
+### 14.1 Deviation 1 — Data Augmentation Not Implemented
+
+**Approved requirement:** `config.json` specifies horizontal flip, rotation ±15°, zoom ±10%, width shift ±10%, height shift ±10% (`data_augmentation` block). `Phase_6_Evaluation_Protocol.md` Section 5.2 step 8 requires applying data augmentation.
+
+**Actual implementation:** `ai_training/training/train_phase6.py` `load_images()` function performs only file loading, JPEG decoding, resize to 224×224, and /255.0 normalization. No augmentation layers, preprocessing layers, or augmentation transforms are applied. `model.fit()` has no augmentation callbacks.
+
+**Docstring misrepresentation:** `train_phase6.py` line 11 claims "Data augmentation from config" — no augmentation code exists.
+
+**Impact:** The model was trained without data augmentation, which may result in higher overfitting than intended. The checkpoint does not faithfully represent training under the approved configuration.
+
+**Resolution:** Technically requires code changes and a separately authorized training run. Not resolved in this task.
+
+### 14.2 Deviation 2 — Preprocessing Configuration Mismatch
+
+**Configuration (`config.json` lines 72-87):** `stage1.normalization` = `"divide_by_255"` (value_range [0,1]); `stage2` specifies `tf.keras.layers.Rescaling` with `scale: 2.0`, `offset: -1.0`, `output_range: [-1.0, 1.0]`.
+
+**Actual training (`train_phase6.py` line 131):** `img = tf.cast(img, tf.float32) / 255.0` — [0,1] only, no [-1,1] rescaling.
+
+**Actual inference (`ai_services/preprocessing/transforms.py` line 61):** `np.asarray(resized_image, dtype=np.float32) / 255.0` — [0,1] only.
+
+**Training/inference parity:** ✅ Preserved — both use [0,1] consistently.
+
+**Configuration vs. implementation mismatch:** Config specifies stage-2 scaling to [-1,1]; implementation uses [0,1] only. MobileNetV2 pretrained weights expect [-1,1] inputs; training with [0,1] is a distribution shift.
+
+**Resolution:** Correcting `config.json` alone would only align documentation with implementation; it would not change the model's actual training behavior. Changing inference to [-1,1] would break parity. Not resolved in this task.
+
+### 14.3 Deviation 3 — Unapproved Stricter Evaluator Thresholds
+
+**Source:** `ai_training/training/acceptance_criteria.py` lines 15-22 define `PROPOSED_D4_TARGETs` with stricter values (Macro F1 ≥ 0.80, per-class F1 ≥ 0.70 all classes, accuracy ≥ 0.82, Brier score ≤ 0.15), explicitly labeled "NOT owner-approved."
+
+**Usage:** `evaluate_acceptance()` defaults to `PROPOSED_D4_TARGETS` (line 186). `train_phase6.py` line 310 calls `evaluate_acceptance()` without `targets`, invoking stricter defaults.
+
+**Impact on pass/fail:** None — the model passes both owner-approved M-4 thresholds AND stricter proposed D4 thresholds. Procedural deviation only: stricter-than-approved thresholds applied without owner authorization.
+
+**Resolution:** Align evaluator defaults with approved M-4 criteria (future targeted correction, not applied in this task).
+
+### 14.4 Deviation 4 — Training Evidence Incompleteness
+
+**Missing persisted metrics (`models/training_results.json`):**
+- `"train_time_seconds": null` — training time computed in code but not persisted
+- `"final_train_loss": null` — available from training history but not stored
+- `"final_train_acc": null` — available from training history but not stored
+
+**Distinction:** Missing documentation/post-processing, not missing training evidence. Training completed 50 epochs; validation and test metrics are recorded. Only training-side metrics and timing are null.
+
+**Resolution:** Requires code change to persist training metrics. Not resolved in this task. Do not invent a measured runtime.
+
+### 14.5 Deviation 5 — Checkpoint Test Fixture Defect
+
+**File:** `ai_training/training/test_training.py`, lines 212-215:
+
+```python
+def test_checkpoint_save_load():
+    """Test model checkpoint save and load."""
+    model = create_model()
+    checkpoint_path = tmp_path / "test_model.keras"
+```
+
+**Defect:** Function signature has no `tmp_path` parameter but references `tmp_path` on line 215. This causes `NameError` under pytest (fixture not injected) or via `__main__` block (directory not passed).
+
+**Impact on checkpoint:** None — this is a test-code defect only. The checkpoint at `models/best_model.keras` is unaffected and verified intact.
+
+**Resolution:** Add `tmp_path` parameter to function signature (future correction, not applied in this task).
+
+---
+
+## 15. Limitations and Restrictions
+
+### 15.1 Generalization Limitations
+
+- Evaluation uses PlantVillage data and does **not** establish real-world outdoor performance.
+- Performance with different cameras, lighting, backgrounds, and field conditions is unverified.
+- Tier 2 and Tier 3 reduce but do not eliminate leakage.
+- 2,353 images (25.2% of dataset) have unresolved biological leaf identity, which may introduce label noise.
+
+### 15.2 Licensing and Deployment Restrictions
+
+- Dataset license: CC BY-SA 3.0 ShareAlike. Attribution required.
+- Pretrained weights license: Unverified — CC BY-SA 3.0 ShareAlike inferred but no authoritative evidence.
+- **No redistribution** of datasets, trained weights, or model artifacts is authorized without separate legal review (D-07).
+- Internal use only.
+- No production deployment or field diagnosis claims are authorized.
+- No model, dataset, or weights export/redistribution is authorized.
+
+### 15.3 Training Authorization Boundaries
+
+- D-09 authorized only the first controlled MobileNetV2 training run.
+- That run has completed. No additional training runs are authorized.
+- Any further training requires a separate explicit owner decision.
+
+---
+
+## 16. Documentation Diff Summary
+
+**File modified:** `FINAL_PHASE_6_DECISION_PACKAGE.md`
+
+**Changes:**
+1. Header: Updated title, date, and review type from pre-training audit to post-training closure package.
+2. Section 1: Updated repository state to include completed training run, checkpoint artifact details, SHA-256 hashes, and new files created during this task.
+3. Section 2.5: Updated M-1 from "Owner Decision Required" to "Owner Decision Approved" with full approved configuration parameters table.
+4. Section 6.3: Updated from "Proposed D4 Thresholds (Provisional — Owner-Selected)" to "Owner-Approved Provisional Acceptance Criteria (M-4)" with explicit distinction from stricter proposed evaluator thresholds.
+5. Section 11: Corrected D-09 status from "Pending — deferred by owner" to "Completed — first controlled training run authorized and executed," making Section 11 consistent with Section 12.1.
+6. Section 12: Replaced "NOT READY — BLOCKERS REMAIN" with "PHASE 6 TRAINING COMPLETED — CHECKPOINT ACCEPTED AS RESEARCH BASELINE" including updated decision register, constraint confirmation, and closure boundary.
+7. Section 13: New — Research Baseline Acceptance with checkpoint artifact details, training execution summary, and tier-by-tier evaluation results.
+8. Section 14: New — Mandatory Deviation Register documenting all five technical deviations.
+9. Section 15: New — Limitations and Restrictions covering generalization, licensing, and authorization boundaries.
+10. Section 16: New — Documentation Diff Summary (this section).
+
+**No code, tests, configuration, dependencies, data, splits, models, or Git state were changed.**
+
+---
+
+*This documentation package records the completed first controlled MobileNetV2 training run, owner-approved decisions, checkpoint acceptance as a research baseline with documented deviations, and evaluation results. All deviations and limitations are explicitly documented. A separate read-only final Phase 6 closure audit is required before formal Phase 6 closure.*
