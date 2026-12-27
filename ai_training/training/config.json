@@ -79,9 +79,9 @@
     },
     "stage2": {
       "layer": "tf.keras.layers.Rescaling",
-      "scale": 2.0,
-      "offset": -1.0,
-      "output_range": [-1.0, 1.0]
+      "scale": 1.0,
+      "offset": 0.0,
+      "output_range": [0.0, 1.0]
     },
     "output_shape": [1, 224, 224, 3]
   },

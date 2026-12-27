@@ -13,7 +13,6 @@ from .errors import (
 )
 from .providers.base import AIProvider
 from .providers.mock_provider import MockProvider
-from .providers.keras_provider import KerasProvider
 from .models.classes import DISEASE_CLASSES, HEALTHY_CLASS, ALL_CLASSES
 from .utils.confidence import aggregate_and_decide, PredictionResult
 
@@ -27,7 +26,6 @@ __all__ = [
     "ProviderUnavailableError",
     "AIProvider",
     "MockProvider",
-    "KerasProvider",
     "DISEASE_CLASSES",
     "HEALTHY_CLASS",
     "ALL_CLASSES",
@@ -36,3 +34,17 @@ __all__ = [
 ]
 
 __version__ = "0.1.0"
+
+
+def __getattr__(name: str):
+    """Lazy attribute access for backward compatibility.
+
+    ``from ai_services import KerasProvider`` continues to work by
+    lazily importing KerasProvider (and therefore TensorFlow) only
+    when it is actually accessed.
+    """
+    if name == "KerasProvider":
+        from .providers.keras_provider import KerasProvider
+
+        return KerasProvider
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

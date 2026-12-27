@@ -63,12 +63,11 @@ The following Phase 3 documents are at the repository root.
 
 ### Phase 6 — Model Training and Evaluation
 
-The following Phase 6 documents are at the repository root.
+The following Phase 6 document is in `docs/`.
 
 | Document                                                                 | Content                                                                 |
 |--------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| [phase-6-model-training-and-evaluation.md](phase-6-model-training-and-evaluation.md) | Phase 6 training configuration, execution, evaluation results (Tiers 1/2/3), acceptance criteria, deviations, and limitations |
-| [FINAL_PHASE_6_DECISION_PACKAGE.md](FINAL_PHASE_6_DECISION_PACKAGE.md) | Formal owner decision record and closure record — training authorization (D-09), configuration approval (M-1), acceptance criteria (M-4), deviation register, and research-baseline acceptance |
+| [docs/ai-training.md](docs/ai-training.md) | Consolidated Phase 6 reference: training architecture and workflow, dataset/splits, evaluation results (Tiers 1/2/3), acceptance criteria, owner decisions, licensing restrictions, deviations, limitations, reproducibility guidance, and baseline acceptance |
 
 ### Phase 7 — Digital Simulation
 
