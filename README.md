@@ -86,7 +86,7 @@ Additional documentation will be created in the phase responsible for producing 
 | Phase | Planned Documents                                                                                                         |
 | ----- | ------------------------------------------------------------------------------------------------------------------------- |
 | 4     | `phase-4-prediction-api-and-image-processing.md` (completed), `troubleshooting.md` (planned, not yet created)           |
-| 5     | `phase-5-dataset-preparation.md` (prepared; accepted with documented limitations)                                      |
+| 5     | `docs/dataset.md` (prepared; accepted with documented limitations)                                      |
 | 7     | `phase-7-model-integration-and-simulation.md` (completed), `integration-guide.md` (completed), `limitations-and-future-work.md` (completed)             |
 
 Documents are considered completed and verified once their assigned phases produce and review them. Completed documentation is marked accordingly in the table above; remaining entries are planned for their respective phases.
