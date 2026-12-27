@@ -7,9 +7,12 @@ Tests error handling: 503 retry, timeout, invalid image, recoverable/fatal.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from pathlib import Path
 
 from simulation.camera.camera import ImageSelection
+from simulation.camera.camera import select_test_images
 from simulation.controller import Controller, ControllerError
+from simulation.results import ensure_results_dir
 
 
 class MockResponse:
@@ -251,4 +254,113 @@ def test_controller_no_overwrite_on_duplicate_run_id():
         assert False, "Should have raised ControllerError for duplicate run_id"
     except ControllerError:
         pass
+
+
+def test_controller_persistence_failure(tmp_path: Path, monkeypatch) -> None:
+    """Persistence failure raises ControllerError and robot enters ERROR state."""
+    image_path = _existing_test_image()
+    client = MockClient([(200, {"label": "healthy", "confidence": 0.95, "provider": "keras", "is_uncertain": False})] * 5)
+    controller = Controller(client=client)
+    controller.run()
+
+    assert controller.robot.state == "RETURNING_HOME"
+
+    # Simulate OSError during directory creation
+    def mock_makedirs(*args, **kwargs):
+        raise OSError("mocked disk failure")
+
+    monkeypatch.setattr("os.makedirs", mock_makedirs)
+
+    try:
+        controller.save_results(results_dir=str(tmp_path / "results"))
+        assert False, "Should have raised ControllerError"
+    except ControllerError:
+        pass
+
+    assert controller.robot.state == "ERROR"
+
+
+def test_duplicate_run_id_separate_controllers(tmp_path: Path) -> None:
+    """save_results() refuses to overwrite an existing result file
+    when two separate Controller instances share the same run ID."""
+    image_path = select_test_images(num_images=1)[0].image_identifier
+
+    # First controller with its own run ID
+    client1 = MockClient([(200, {"label": "healthy", "confidence": 0.95, "provider": "keras", "is_uncertain": False})] * 5)
+    controller1 = Controller(client=client1)
+    controller1.run()
+    filepath1 = controller1.save_results(results_dir=str(tmp_path / "results"))
+
+    # Second controller with its own run ID
+    client2 = MockClient([(200, {"label": "healthy", "confidence": 0.95, "provider": "keras", "is_uncertain": False})] * 5)
+    controller2 = Controller(client=client2)
+    controller2.run()
+
+    # Force same run ID so the second save conflicts
+    controller2.run_id = controller1.run_id
+
+    # Second save should fail because file already exists from controller1
+    try:
+        controller2.save_results(results_dir=str(tmp_path / "results"))
+        assert False, "Should have raised ControllerError for duplicate run_id"
+    except ControllerError:
+        pass
+
+
+def test_controller_unreadable_image(tmp_path: Path, monkeypatch) -> None:
+    """Unreadable image file records failed inspection and robot returns to IDLE."""
+    import builtins
+
+    image_path = _existing_test_image()
+    client = MockClient([(200, {"label": "healthy", "confidence": 0.95, "provider": "keras", "is_uncertain": False})] * 5)
+    controller = Controller(client=client)
+
+    # Monkeypatch open() to raise PermissionError for the image file
+    original_open = builtins.open
+
+    def mock_open(*args, **kwargs):
+        if args[0] == image_path:
+            raise PermissionError("mocked permission error")
+        return original_open(*args, **kwargs)
+
+    monkeypatch.setattr("builtins.open", mock_open)
+
+    selection = _make_selection("Location_1", image_path)
+    record = controller.run_inspection(selection, 0)
+
+    assert record["status"] == "failed"
+    assert record["error"] is not None
+    assert controller.robot.state == "IDLE"
+    assert client.call_count == 0  # No API call made
+
+
+def test_ensure_results_dir_creates(tmp_path: Path) -> None:
+    """ensure_results_dir() creates the directory when it does not exist."""
+    target = tmp_path / "simulation" / "results"
+    assert not target.exists()
+
+    result = ensure_results_dir(str(target))
+
+    assert target.exists()
+    assert result == str(target)
+
+
+def test_save_results_creates_dir(tmp_path: Path) -> None:
+    """save_results() creates the results directory if missing."""
+    selections = select_test_images(num_images=1)
+    image_path = selections[0].image_identifier
+
+    # Use tmp_path as the results directory to avoid polluting the real results directory
+    client = MockClient([(200, {"label": "healthy", "confidence": 0.95, "provider": "keras", "is_uncertain": False})] * 5)
+    controller = Controller(client=client)
+    controller.run()
+
+    results_dir = tmp_path / "results"
+    assert not results_dir.exists()
+
+    filepath = controller.save_results(results_dir=str(results_dir))
+
+    assert results_dir.exists()
+    assert filepath.startswith(str(results_dir))
+
 

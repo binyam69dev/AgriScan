@@ -58,3 +58,13 @@ def test_is_valid_location():
     assert not is_valid_location("Location_6")
     assert not is_valid_location("HOME")
     assert not is_valid_location("")
+
+
+def test_navigation_non_integer_input():
+    """get_location raises TypeError for non-integer input."""
+    from simulation.navigation.navigation import get_location
+    try:
+        get_location("abc")
+        assert False, "Should have raised TypeError"
+    except TypeError:
+        pass

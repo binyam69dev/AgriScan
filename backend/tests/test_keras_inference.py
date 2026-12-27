@@ -52,7 +52,11 @@ def make_test_image(format: str, size: tuple[int, int], color=None) -> bytes:
 
 @pytest.fixture
 def app():
-    return create_app()
+    from backend.app.routes.predict import predict_bp
+
+    app = create_app()
+    app.register_blueprint(predict_bp)
+    return app
 
 
 @pytest.fixture
