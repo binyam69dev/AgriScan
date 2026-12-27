@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "phase": 6,
+  "status": "approved",
+  "description": "Phase 6 training configuration for AgriScan tomato leaf classification",
+  "dataset": {
+    "source": "PlantVillage tomato leaf images",
+    "source_url": "https://huggingface.co/datasets/mohanty/PlantVillage",
+    "source_revision": "9e97599868962bd0079b8db4b7f1efa9185fa1e7",
+    "license": "CC BY-SA 3.0",
+    "attribution": "Hughes, David P., Salathé, Marcel, and Mohanty, Sharada P. PlantVillage Dataset. Digital Epidemiology Lab, EPFL.",
+    "archive_file": "data/raw/data.zip",
+    "archive_sha256": "fba30c6a7965e49be94b47a62f8aff6cfb1c35c27f475f22092b56db41745e84",
+    "split_manifest": "ai_training/dataset/split_manifest.json",
+    "split_seed": 42,
+    "splits": {
+      "train": 6546,
+      "validation": 1401,
+      "test": 1403
+    },
+    "total_images": 9350,
+    "class_counts_train": {
+      "Bacterial_spot": 1519,
+      "Early_blight": 683,
+      "Late_blight": 1330,
+      "Leaf_Mold": 664,
+      "Septoria_leaf_spot": 1261,
+      "healthy": 1089
+    },
+    "class_counts_validation": {
+      "Bacterial_spot": 296,
+      "Early_blight": 160,
+      "Late_blight": 288,
+      "Leaf_Mold": 141,
+      "Septoria_leaf_spot": 260,
+      "healthy": 256
+    },
+    "class_counts_test": {
+      "Bacterial_spot": 312,
+      "Early_blight": 157,
+      "Late_blight": 291,
+      "Leaf_Mold": 147,
+      "Septoria_leaf_spot": 250,
+      "healthy": 246
+    }
+  },
+  "model": {
+    "architecture": "MobileNetV2",
+    "alpha": 1.0,
+    "input_shape": [224, 224, 3],
+    "include_top": false,
+    "classes": 6,
+    "class_names": [
+      "Bacterial_spot",
+      "Early_blight",
+      "Late_blight",
+      "Leaf_Mold",
+      "Septoria_leaf_spot",
+      "healthy"
+    ],
+    "backbone_trainable": false,
+    "head_architecture": "GlobalAveragePooling2D -> Dropout(0.2) -> Dense(6, softmax)",
+    "backbone_total_parameters": 2257984,
+    "backbone_trainable_parameters": 0,
+    "backbone_non_trainable_parameters": 2257984,
+    "head_trainable_parameters": 7686,
+    "head_non_trainable_parameters": 0,
+    "full_model_total_parameters": 2265670,
+    "full_model_trainable_parameters": 7686,
+    "full_model_non_trainable_parameters": 2257984
+  },
+  "preprocessing": {
+    "stage1": {
+      "resize": [224, 224],
+      "color_mode": "RGB",
+      "dtype": "float32",
+      "normalization": "divide_by_255",
+      "value_range": [0.0, 1.0]
+    },
+    "stage2": {
+      "layer": "tf.keras.layers.Rescaling",
+      "scale": 2.0,
+      "offset": -1.0,
+      "output_range": [-1.0, 1.0]
+    },
+    "output_shape": [1, 224, 224, 3]
+  },
+  "training": {
+    "random_seed": 42,
+    "optimizer": "adam",
+    "initial_learning_rate": 0.0001,
+    "learning_rate_schedule": "ReduceLROnPlateau",
+    "lr_schedule_params": {
+      "factor": 0.5,
+      "patience": 5,
+      "min_lr": 1e-7,
+      "monitor": "val_loss"
+    },
+    "batch_size": 32,
+    "max_epochs": 50,
+    "early_stopping": {
+      "monitor": "val_loss",
+      "patience": 10,
+      "restore_best_weights": true
+    },
+    "checkpoint_strategy": "save_best_by_val_loss",
+    "loss_function": "categorical_crossentropy",
+    "metrics": ["accuracy", "precision", "recall", "f1_score"],
+    "class_weights": {
+      "Bacterial_spot": 0.7182,
+      "Early_blight": 1.5974,
+      "Late_blight": 0.8203,
+      "Leaf_Mold": 1.6431,
+      "Septoria_leaf_spot": 0.8652,
+      "healthy": 1.0018
+    },
+    "data_augmentation": {
+      "horizontal_flip": true,
+      "rotation_degrees": 15,
+      "zoom_range": 0.10,
+      "width_shift_range": 0.10,
+      "height_shift_range": 0.10
+    },
+    "data_usage": {
+      "training": "accepted seed-42 train partition (6,546 images)",
+      "validation": "accepted seed-42 validation partition (1,401 images)",
+      "test": "accepted seed-42 test partition (1,403 images, held-out)",
+      "b1_proposal": "NOT USED - isolated proposal only"
+    }
+  },
+  "evaluation": {
+    "primary_subset": "mapped_same_class_d_le_3 (1,718 images, 873 val / 845 test)",
+    "primary_subset_status": "approved for evaluation reporting only, not for training",
+    "companion_reports": [
+      "full_b1_held_out (2,805 images)",
+      "unresolved_only_sensitivity (723 full / 520 strict)",
+      "high_risk_d_le_1_sensitivity (2,701 full / 2,028 mapped)",
+      "any_class_conservative (2,049 full / 1,567 mapped)",
+      "validation_test_exposure (372 pairs)",
+      "exclusion_waterfall",
+      "per_class_denominators_with_confidence_intervals",
+      "artifact_hash_traceability"
+    ],
+    "anti_hidden_exclusion_rules": [
+      "Never report primary subset as test set without full B1 companion metrics",
+      "Never label unresolved images as leaf-aware",
+      "Never omit per-class counts, per-class metrics, validation/test denominators",
+      "Never treat cross-class near-duplicates as confirmed label errors",
+      "Every excluded image gets reproducible reason code"
+    ]
+  },
+  "reproducibility": {
+    "random_seed": 42,
+    "deterministic_operations": "tf.config.experimental.enable_op_determinism()",
+    "fixed_data_shuffle": true,
+    "fixed_augmentation_seed": true,
+    "tolerance": "±0.02 macro-F1 (proposed, not owner-approved)",
+    "retrain_runs": 4,
+    "retrain_runs_note": "1 original + 3 retrain",
+    "verification_method": "max(F1) - min(F1) <= tolerance across all runs"
+  },
+  "licensing": {
+    "dataset_license": "CC BY-SA 3.0",
+    "attribution_required": true,
+    "redistribution": "NOT APPROVED - owner/legal review required (D-07)",
+    "internal_use_only": true
+  }
+}

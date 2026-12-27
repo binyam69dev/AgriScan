@@ -6,6 +6,8 @@ Verifies response fields and explicit keras provider selection.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from simulation.camera.camera import select_test_images
 from simulation.controller import Controller
 
@@ -44,6 +46,9 @@ def test_integration_end_to_end_predict_with_real_image():
             assert record["provider"] is None
             assert record["is_uncertain"] is None
             assert record["error"] is not None
+        else:
+            # Completed records should have keras provider explicitly selected
+            assert record["provider"] == "keras"
 
     # Robot should be at RETURNING_HOME after run()
     assert controller.robot.state == "RETURNING_HOME"
@@ -88,3 +93,59 @@ def _make_controller_with_client() -> Controller:
     controller = Controller()
     controller._ensure_client()
     return controller
+
+
+def test_simulation_no_flask_import() -> None:
+    """Importing simulation.controller must not import flask at module load."""
+    import subprocess
+    import sys
+
+    script = r"""
+import sys
+
+flask_modules_before = [m for m in sys.modules if m.startswith("flask")]
+assert flask_modules_before == [], f"Flask already imported: {flask_modules_before}"
+
+import simulation.controller
+
+flask_modules_after = [m for m in sys.modules if m.startswith("flask")]
+assert flask_modules_after == [], f"Flask imported at module load: {flask_modules_after}"
+print("ok")
+"""
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", script],
+        cwd=Path(__file__).resolve().parents[2],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "ok"
+
+
+def test_simulation_no_tensorflow_import() -> None:
+    """Importing simulation.controller must not import tensorflow at module load."""
+    import subprocess
+    import sys
+
+    script = r"""
+import sys
+
+tf_modules_before = [m for m in sys.modules if m.startswith("tensorflow")]
+assert tf_modules_before == [], f"TensorFlow already imported: {tf_modules_before}"
+
+import simulation.controller
+
+tf_modules_after = [m for m in sys.modules if m.startswith("tensorflow")]
+assert tf_modules_after == [], f"TensorFlow imported at module load: {tf_modules_after}"
+print("ok")
+"""
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", script],
+        cwd=Path(__file__).resolve().parents[2],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "ok"
