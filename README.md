@@ -10,6 +10,7 @@
 - Phase 1 and Phase 2 documentation and implementation are finalized and verified.
 - Phase 3 — AI Service and Providers: Approved — implementation complete, all 56 tests passing, documentation complete.
 - Phase 4 — Prediction API and Image Processing: Approved — implementation complete, all 126 tests passing (56 backend + 70 AI service), documentation complete.
+- Phase 7 — Digital Simulation: Implemented and verified — software-only virtual robot inspection pipeline exercising the Phase 6 model through `POST /api/predict`, with 28 tests passing and a completed end-to-end CLI run.
 - Physical robot hardware is not required for the planned software development, AI training, or simulation work.
 
 ## Project Overview
@@ -69,6 +70,16 @@ The following Phase 6 documents are at the repository root.
 | [phase-6-model-training-and-evaluation.md](phase-6-model-training-and-evaluation.md) | Phase 6 training configuration, execution, evaluation results (Tiers 1/2/3), acceptance criteria, deviations, and limitations |
 | [FINAL_PHASE_6_DECISION_PACKAGE.md](FINAL_PHASE_6_DECISION_PACKAGE.md) | Formal owner decision record and closure record — training authorization (D-09), configuration approval (M-1), acceptance criteria (M-4), deviation register, and research-baseline acceptance |
 
+### Phase 7 — Digital Simulation
+
+The following Phase 7 documents are at the repository root.
+
+| Document                                                                 | Content                                                                 |
+|--------------------------------------------------------------------------|-------------------------------------------------------------------------|
+| [phase-7-model-integration-and-simulation.md](phase-7-model-integration-and-simulation.md) | Phase 7 implementation: MobileNetV2 model integration, virtual robot state machine, `POST /api/predict` integration, retry and failure handling, result persistence |
+| [integration-guide.md](integration-guide.md) | Practical implementation guide: prerequisites, dependency installation, model configuration, Keras provider selection, backend startup, simulation execution, result interpretation, troubleshooting, and test execution |
+| [limitations-and-future-work.md](limitations-and-future-work.md) | Documented limitations: PlantVillage dataset constraints, research-baseline model performance, licensing restrictions, Flask version discrepancy, software-only virtual robot scope, and future work items |
+
 ## Planned Documentation
 
 Additional documentation will be created in the phase responsible for producing and verifying the relevant implementation or evidence.
@@ -77,7 +88,7 @@ Additional documentation will be created in the phase responsible for producing 
 | ----- | ------------------------------------------------------------------------------------------------------------------------- |
 | 4     | `phase-4-prediction-api-and-image-processing.md` (completed), `troubleshooting.md` (planned, not yet created)           |
 | 5     | `phase-5-dataset-preparation.md` (prepared; accepted with documented limitations)                                      |
-| 7     | `phase-7-model-integration-and-simulation.md`, `integration-guide.md`, `limitations-and-future-work.md`             |
+| 7     | `phase-7-model-integration-and-simulation.md` (completed), `integration-guide.md` (completed), `limitations-and-future-work.md` (completed)             |
 
 Documents are considered completed and verified once their assigned phases produce and review them. Completed documentation is marked accordingly in the table above; remaining entries are planned for their respective phases.
 
@@ -114,3 +125,5 @@ See [development-roadmap.md](development-roadmap.md) for the detailed phase plan
 **Phase 3 — AI Service and Providers:** Approved — implementation complete, all 56 tests passing, documentation complete.
 
 **Phase 4 — Prediction API and Image Processing:** Approved — implementation complete, all 126 tests passing, documentation complete.
+
+**Phase 7 — Digital Simulation:** Implemented and verified — software-only virtual robot inspection pipeline exercising the Phase 6 MobileNetV2 model through `POST /api/predict`, 28 tests passing, end-to-end CLI run completed with five successful inspections.
