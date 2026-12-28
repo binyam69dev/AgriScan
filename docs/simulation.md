@@ -206,7 +206,6 @@ The Flask backend requires:
 ```
 Flask==3.1.3
 Werkzeug==3.1.9
-Pillow==10.4.0
 ```
 
 These are declared in `backend/requirements.txt`.
@@ -572,7 +571,7 @@ pytest simulation/tests/ backend/tests/ ai_services/tests/ --ignore=ai_services/
 
 1. Clone or ensure you have the AgriScan repository at the desired location.
 2. Ensure Python 3.11+ is installed.
-3. Install backend dependencies: `Flask==3.1.3`, `Werkzeug==3.1.9`, `Pillow==10.4.0`.
+3. Install backend dependencies: `Flask==3.1.3`, `Werkzeug==3.1.9`.
 4. Optionally install TensorFlow 2.15.1 for Keras inference (not required for mock provider).
 5. Obtain `models/best_model.keras` separately if Keras inference is needed.
 6. Run from repository root: `python -m simulation.run`.

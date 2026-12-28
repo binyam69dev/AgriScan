@@ -169,7 +169,7 @@ Sensitive-information protection: `_AgriScanFlask.log_exception()` is a no-op so
 - `Flask==3.1.3`
 - `Werkzeug==3.1.9`
 
-`Pillow==10.4.0` was added during Phase 4 for image processing and is also present in the current `backend/requirements.txt`. It was not an original Phase 2 dependency.
+`Pillow==10.4.0` was added during Phase 4 for image processing but is not part of the Phase 2 backend foundation. It is declared in `ai_services/requirements.txt` alongside NumPy, as it is imported by Phase 3 preprocessing and Phase 4 prediction services, not by Phase 2 backend code.
 
 **Development/test dependencies (`backend/requirements-dev.txt`):**
 

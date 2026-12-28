@@ -118,7 +118,7 @@ From the repository root, run Phase 3 tests:
 .\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider ai_services/tests -q
 ```
 
-**Verified result: `56 passed`.**
+**Verified result: `67 passed`.**
 
 The `ai_services/` directory contains the complete Phase 3 AI service:
 

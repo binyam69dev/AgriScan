@@ -34,7 +34,7 @@ AgriScan must keep its backend, AI services, and model training responsibilities
 
 ### AI Services — `ai_services/`
 
-- Pillow and NumPy support image decoding, preprocessing, and array handling where required.
+- Pillow and NumPy support image decoding, preprocessing, and array handling where required. Declared in `ai_services/requirements.txt`.
 - Phase 3 establishes the AI service, provider interface, mock provider, and confidence decision rule without requiring TensorFlow.
 - Phase 3 preprocessing foundations must not be confused with Phase 4 actual API upload validation and image reception.
 - Phase 4 integrates actual decoded and preprocessed images into the prediction workflow.
