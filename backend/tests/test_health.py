@@ -36,6 +36,8 @@ FORBIDDEN = {
     "ai_training",
     "sklearn",
     "simulation",
+    "PIL",
+    "numpy",
 }
 
 real_import = builtins.__import__
