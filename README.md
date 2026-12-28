@@ -56,7 +56,7 @@ The following Phase 3 documents are at the repository root.
 
 | Document                                                                 | Content                                                                 |
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [phase-3-ai-service-architecture.md](phase-3-ai-service-architecture.md) | Phase 3 architecture, provider interface, preprocessing contract, confidence rule, error contracts |
+| [docs/ai-service-architecture.md](docs/ai-service-architecture.md) | Phase 3 architecture, provider interface, preprocessing contract, confidence rule, error contracts |
 | [team-development-guide.md](team-development-guide.md)                   | Team setup, workflow, environment setup, test commands |
 | [github-and-data-management.md](github-and-data-management.md)           | Git workflow, dataset/model management, secrets handling, reproducibility |
 | [glossary.md](glossary.md)                                               | Terminology, decision rules, phase responsibilities |

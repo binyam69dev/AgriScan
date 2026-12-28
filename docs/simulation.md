@@ -519,7 +519,7 @@ pytest simulation/tests/ backend/tests/ ai_services/tests/ --ignore=ai_services/
 | Phase 7 simulation tests (baseline) | 28 | 5 files in `simulation/tests/` | Camera, robot, navigation, controller, integration |
 | Phase 7 simulation tests (after Step 7) | **36** | 5 existing + 3 new files, 3 existing modified | 28 + 8 new test functions |
 | Step 4 import-isolation tests | 6 | 1 file (`ai_services/tests/test_import_isolation.py`) | Verify TensorFlow isolation |
-| Backend regression tests | 77 | All files in `backend/tests/` | Verify no regression after Step 4 dependency changes |
+| Backend regression tests | 77 | All files in `backend/tests/` (Phase 2: 50; Phase 4 prediction tests: 27) | Verify no regression after Step 4 dependency changes |
 | AI Services regression tests | 62 | All files in `ai_services/tests/` (excluding keras_provider) | Verify no regression after Step 4 dependency changes |
 | Combined Step 4 total | **145** | 3 test suites | 6 + 77 + 62 = 145; **this is not the Phase 7 simulation test count** |
 

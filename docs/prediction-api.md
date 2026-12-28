@@ -82,7 +82,7 @@ Exact message templates for Phase 4 error codes:
 - The image dimension safety limit is 25 megapixels — `api-reference.md` §248-252.
 - The error code table in `api-reference.md` §5 defines `413 FILE_TOO_LARGE` for "Request or uploaded image exceeds the approved byte limit."
 - Phase 4 workflow step 5 in `api-reference.md` §217-232 states: "Reject images exceeding the approved pixel limit before full image decoding where technically possible."
-- Phase 3 documentation (`phase-3-ai-service-architecture.md` §15) lists "25-megapixel pixel limit enforcement" as Phase 4 responsibility.
+- Phase 3 documentation (`docs/ai-service-architecture.md` §15) lists "25-megapixel pixel limit enforcement" as Phase 4 responsibility.
 
 **Implementation behavior:**
 
@@ -114,7 +114,7 @@ Exact message templates for Phase 4 error codes:
 
 **Verification:**
 
-- `phase-3-ai-service-architecture.md` §15 explicitly lists "EXIF orientation correction" as "Deferred — Explicitly deferred; not implemented in Phase 3; not assumed approved for future phases."
+- `docs/ai-service-architecture.md` §15 explicitly lists "EXIF orientation correction" as "Deferred — Explicitly deferred; not implemented in Phase 3; not assumed approved for future phases."
 - `api-reference.md` §225 mentions EXIF orientation in the Phase 4 workflow, but Phase 3 documentation explicitly states it is "not assumed approved for future phases without a separate explicit decision."
 - This owner decision confirms EXIF remains deferred.
 
@@ -130,7 +130,7 @@ Exact message templates for Phase 4 error codes:
 
 **Verification:**
 
-- `phase-3-ai-service-architecture.md` §15 explicitly lists "Transparent-image compositing onto white" as "Deferred — Explicitly deferred; not implemented in Phase 3; not assumed approved for future phases."
+- `docs/ai-service-architecture.md` §15 explicitly lists "Transparent-image compositing onto white" as "Deferred — Explicitly deferred; not implemented in Phase 3; not assumed approved for future phases."
 - `api-reference.md` §227 mentions transparency compositing in the Phase 4 workflow, but Phase 3 documentation explicitly states it is "not assumed approved for future phases without a separate explicit decision."
 - This owner decision confirms transparency compositing remains deferred.
 

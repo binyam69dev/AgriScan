@@ -485,7 +485,7 @@ python -B -m pytest -p no:cacheprovider backend/tests -q
 
 | Document | Path | Relationship |
 |----------|------|--------------|
-| Phase 3 AI Service Architecture (original) | `phase-3-ai-service-architecture.md` | Primary Phase 3 specification |
+| Phase 3 AI Service Architecture (original) | `docs/ai-service-architecture.md` | Primary Phase 3 specification |
 | System Architecture | `architecture.md` | Approved target architecture, module boundaries, dependency rules |
 | API and Interface Contracts | `api-reference.md` | HTTP API, D2 decision rule, provider contract, preprocessing contract |
 | Phase 4 Prediction API | `docs/prediction-api.md` | Phase 4 integration, cross-phase compatibility |
