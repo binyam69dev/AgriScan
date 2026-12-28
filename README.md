@@ -85,7 +85,7 @@ Additional documentation will be created in the phase responsible for producing 
 
 | Phase | Planned Documents                                                                                                         |
 | ----- | ------------------------------------------------------------------------------------------------------------------------- |
-| 4     | `phase-4-prediction-api-and-image-processing.md` (completed), `troubleshooting.md` (planned, not yet created)           |
+| 4     | `docs/prediction-api.md` (completed), `troubleshooting.md` (planned, not yet created)           |
 | 5     | `docs/dataset.md` (prepared; accepted with documented limitations)                                      |
 | 7     | `phase-7-model-integration-and-simulation.md` (completed), `integration-guide.md` (completed), `limitations-and-future-work.md` (completed)             |
 
