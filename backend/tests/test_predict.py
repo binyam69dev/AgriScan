@@ -241,7 +241,7 @@ def test_upload_decompression_bomb(client):
 
 
 def test_provider_unavailable(client):
-    """Keras provider returns valid response (not unavailable)."""
+    """Keras provider returns 503 PROVIDER_UNAVAILABLE in Phase 3."""
     import os
 
     os.environ["AGRISCAN_PROVIDER"] = "keras"
@@ -250,13 +250,10 @@ def test_provider_unavailable(client):
         data = {"image": (io.BytesIO(img_bytes), "test.jpg")}
         response = client.post("/api/predict", data=data, content_type="multipart/form-data")
 
-        assert response.status_code == 200
+        assert response.status_code == 503
         data = response.get_json()
-        assert set(data.keys()) == {"label", "confidence", "provider", "is_uncertain"}
-        assert data["label"] in ("healthy", "diseased", "unknown")
-        assert 0.0 <= data["confidence"] <= 1.0
-        assert data["provider"] == "keras"
-        assert isinstance(data["is_uncertain"], bool)
+        assert data["error"]["code"] == "PROVIDER_UNAVAILABLE"
+        assert data["error"]["message"] == "AI provider is unavailable."
     finally:
         os.environ.pop("AGRISCAN_PROVIDER", None)
 

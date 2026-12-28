@@ -64,8 +64,8 @@ def client(app):
     return app.test_client()
 
 
-def test_real_model_loads_and_predicts(client):
-    """Valid image upload through real Keras provider returns valid response."""
+def test_keras_provider_is_unavailable_in_phase3(client):
+    """Keras provider is unavailable in Phase 3; real inference deferred to Phase 7."""
     import os
 
     os.environ["AGRISCAN_PROVIDER"] = "keras"
@@ -74,71 +74,69 @@ def test_real_model_loads_and_predicts(client):
         data = {"image": (io.BytesIO(img_bytes), "test.jpg")}
         response = client.post("/api/predict", data=data, content_type="multipart/form-data")
 
-        assert response.status_code == 200
+        assert response.status_code == 503
         data = response.get_json()
-
-        # Public response contract unchanged
-        assert set(data.keys()) == {"label", "confidence", "provider", "is_uncertain"}
-        assert data["label"] in ("healthy", "diseased", "unknown")
-        assert 0.0 <= data["confidence"] <= 1.0
-        assert data["provider"] == "keras"
-        assert isinstance(data["is_uncertain"], bool)
+        assert data["error"]["code"] == "PROVIDER_UNAVAILABLE"
+        assert data["error"]["message"] == "AI provider is unavailable."
     finally:
         os.environ.pop("AGRISCAN_PROVIDER", None)
 
 
-def test_real_model_returns_valid_probabilities(client):
-    """Real model predictions produce valid probability distributions."""
-    img_bytes = make_test_image("JPEG", (100, 100), (100, 150, 200))
-    data = {"image": (io.BytesIO(img_bytes), "test.jpg")}
-    response = client.post("/api/predict", data=data, content_type="multipart/form-data")
+def test_keras_provider_unavailable_returns_503(client):
+    """Keras provider unavailability maps to HTTP 503 PROVIDER_UNAVAILABLE."""
+    import os
 
-    assert response.status_code == 200
-    result = response.get_json()
+    os.environ["AGRISCAN_PROVIDER"] = "keras"
+    try:
+        img_bytes = make_test_image("JPEG", (100, 100), (100, 150, 200))
+        data = {"image": (io.BytesIO(img_bytes), "test.jpg")}
+        response = client.post("/api/predict", data=data, content_type="multipart/form-data")
 
-    # Confidence is the max probability, so it must be in [0, 1]
-    assert 0.0 <= result["confidence"] <= 1.0
-
-    # If not unknown, confidence must be >= 0.80 (D2 threshold)
-    if result["label"] != "unknown":
-        assert result["confidence"] >= 0.80
-
-
-def test_real_model_d2_decision_rule(client):
-    """D2 decision rule is applied correctly with real model output."""
-    img_bytes = make_test_image("JPEG", (100, 100), (100, 150, 200))
-    data = {"image": (io.BytesIO(img_bytes), "test.jpg")}
-    response = client.post("/api/predict", data=data, content_type="multipart/form-data")
-
-    assert response.status_code == 200
-    result = response.get_json()
-
-    # If confidence >= 0.80, label must be healthy or diseased (not unknown)
-    if result["confidence"] >= 0.80:
-        assert result["label"] in ("healthy", "diseased")
-        assert result["is_uncertain"] is False
-    else:
-        assert result["label"] == "unknown"
-        assert result["is_uncertain"] is True
+        assert response.status_code == 503
+        result = response.get_json()
+        assert result["error"]["code"] == "PROVIDER_UNAVAILABLE"
+    finally:
+        os.environ.pop("AGRISCAN_PROVIDER", None)
 
 
-def test_real_model_no_permanent_storage(client):
-    """Uploaded image is not permanently stored on disk with real model."""
+def test_keras_provider_unavailable_d2_rule(client):
+    """Keras provider unavailability is not a D2 decision; it returns 503."""
+    import os
+
+    os.environ["AGRISCAN_PROVIDER"] = "keras"
+    try:
+        img_bytes = make_test_image("JPEG", (100, 100), (100, 150, 200))
+        data = {"image": (io.BytesIO(img_bytes), "test.jpg")}
+        response = client.post("/api/predict", data=data, content_type="multipart/form-data")
+
+        assert response.status_code == 503
+        result = response.get_json()
+        assert result["error"]["code"] == "PROVIDER_UNAVAILABLE"
+    finally:
+        os.environ.pop("AGRISCAN_PROVIDER", None)
+
+
+def test_keras_provider_unavailable_no_storage(client):
+    """No image is stored when the Keras provider is unavailable."""
     import os
     import tempfile
 
-    temp_dir = tempfile.gettempdir()
-    files_before = set(os.listdir(temp_dir))
+    os.environ["AGRISCAN_PROVIDER"] = "keras"
+    try:
+        temp_dir = tempfile.gettempdir()
+        files_before = set(os.listdir(temp_dir))
 
-    img_bytes = make_test_image("JPEG", (100, 100), (100, 150, 200))
-    data = {"image": (io.BytesIO(img_bytes), "test.jpg")}
-    response = client.post("/api/predict", data=data, content_type="multipart/form-data")
+        img_bytes = make_test_image("JPEG", (100, 100), (100, 150, 200))
+        data = {"image": (io.BytesIO(img_bytes), "test.jpg")}
+        response = client.post("/api/predict", data=data, content_type="multipart/form-data")
 
-    assert response.status_code == 200
+        assert response.status_code == 503
 
-    files_after = set(os.listdir(temp_dir))
-    new_files = files_after - files_before
-    assert len(new_files) == 0, f"Unexpected files created: {new_files}"
+        files_after = set(os.listdir(temp_dir))
+        new_files = files_after - files_before
+        assert len(new_files) == 0, f"Unexpected files created: {new_files}"
+    finally:
+        os.environ.pop("AGRISCAN_PROVIDER", None)
 
 
 def test_real_model_invalid_image_still_rejected(client):

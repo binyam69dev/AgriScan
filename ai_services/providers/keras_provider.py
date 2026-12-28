@@ -1,7 +1,12 @@
-"""Keras provider for Phase 6 real model inference.
+"""Keras provider placeholder for Phase 3.
 
-Loads the approved MobileNetV2 checkpoint and serves real predictions
-through the approved AI provider interface.
+Implements the approved AIProvider interface but remains unavailable in
+Phase 3: it never imports TensorFlow at module import time, never loads,
+inspects, or executes the ``models/best_model.keras`` artifact, and always
+raises ``ProviderUnavailableError`` when ``predict()`` is requested.
+
+Real TensorFlow/Keras import, model artifact loading, SHA-256 checksum
+verification, and real six-class inference are deferred to Phase 7.
 
 provider_id == "keras"
 """
@@ -9,14 +14,10 @@ provider_id == "keras"
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 from typing import Any
 
-import numpy as np
-import tensorflow as tf
-
 from ..errors import ProviderUnavailableError
-from ..models import SixClassProbabilities, validate_probabilities
+from ..models import SixClassProbabilities
 from .base import AIProvider
 
 logger = logging.getLogger(__name__)
@@ -32,65 +33,47 @@ CLASS_NAMES = (
 
 
 class KerasProvider(AIProvider):
-    """Keras provider that loads and runs the trained MobileNetV2 checkpoint.
+    """Keras provider placeholder.
 
-    Loads the model once during initialization and reuses it for every
-    prediction call, avoiding repeated model loading overhead.
+    In Phase 3 this provider is always unavailable. It implements the
+    approved ``AIProvider`` interface but raises
+    ``ProviderUnavailableError`` when ``predict()`` is requested, because
+    real model loading and inference are deferred to Phase 7. It never
+    imports TensorFlow at module import time and never loads or executes a
+    model artifact.
     """
 
     provider_id: str = "keras"
 
     def __init__(self, model_path: str | None = None) -> None:
-        self._model = None
         self._model_path = model_path or self._default_model_path()
-        self._load_model()
 
     @staticmethod
     def _default_model_path() -> str:
+        """Return the expected model artifact path without loading it.
+
+        The path is reported only for diagnostic purposes; the artifact is
+        never loaded, inspected, or executed in Phase 3.
+        """
+        from pathlib import Path
+
         repo_root = Path(__file__).resolve().parents[2]
         return str(repo_root / "models" / "best_model.keras")
 
-    def _load_model(self) -> None:
-        try:
-            self._model = tf.keras.models.load_model(self._model_path)
-        except Exception as exc:
-            raise ProviderUnavailableError(
-                f"Provider 'keras' unavailable: failed to load model artifact: {exc}"
-            ) from exc
-
     def predict(self, input_tensor: Any) -> SixClassProbabilities:
-        """Run inference on a preprocessed input tensor.
+        """Raise ProviderUnavailableError; real inference is deferred to Phase 7.
 
         Args:
-            input_tensor: A preprocessed numpy tensor with shape
-                (1, 224, 224, 3), dtype float32, values in [0, 1].
+            input_tensor: A preprocessed numpy tensor (unused in Phase 3).
 
         Returns:
-            A SixClassProbabilities mapping with exactly the six
-            canonical class keys.
+            Never returns; always raises ProviderUnavailableError.
 
         Raises:
-            ProviderUnavailableError: If the model cannot be loaded
-                or inference fails.
+            ProviderUnavailableError: Always, because the Keras provider is
+                unavailable in Phase 3.
         """
-        if self._model is None:
-            raise ProviderUnavailableError(
-                "Provider 'keras' unavailable: model not loaded."
-            )
-
-        try:
-            probabilities = self._model.predict(input_tensor, verbose=0)[0]
-        except Exception as exc:
-            raise ProviderUnavailableError(
-                f"Provider 'keras' unavailable: inference failed: {exc}"
-            ) from exc
-
-        # Convert to probabilities dict in canonical class order
-        probs_dict: dict[str, float] = {}
-        for i, class_name in enumerate(CLASS_NAMES):
-            probs_dict[class_name] = float(probabilities[i])
-
-        # Validate output shape, type, finiteness, range, and sum tolerance
-        validated = validate_probabilities(probs_dict)
-
-        return SixClassProbabilities(validated)
+        raise ProviderUnavailableError(
+            "Provider 'keras' is unavailable: real model loading and "
+            "inference are deferred to Phase 7."
+        )
