@@ -45,7 +45,7 @@ The following Phase 2 documents are in `docs/`.
 
 | Document                                                                | Content                                                                 |
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [docs/phase-2-backend-foundation.md](docs/phase-2-backend-foundation.md) | Phase 2 scope, backend architecture, contracts, setup, and evidence     |
+| [docs/backend-foundation-architecture.md](docs/backend-foundation-architecture.md) | Phase 2 scope, backend architecture, contracts, setup, and evidence     |
 | [docs/configuration.md](docs/configuration.md)                           | `HOST` and `PORT` configuration, validation, and startup failure behavior |
 | [docs/installation-and-setup.md](docs/installation-and-setup.md)         | Windows PowerShell installation, test, and startup instructions         |
 | [docs/running-and-testing.md](docs/running-and-testing.md)               | Runtime behavior, health checks, test results, and troubleshooting      |

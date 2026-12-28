@@ -325,7 +325,7 @@ No internal probability vectors or provider internals are exposed through the pu
 | Document | Path | Relationship |
 |---|---|---|
 | Phase 3 AI Service Architecture | `phase-3-ai-service-architecture.md` | Phase 3 preprocessing and AI service foundation |
-| Phase 2 Backend Foundation | `docs/phase-2-backend-foundation.md` | Phase 2 Flask backend foundation |
+| Phase 2 Backend Foundation | `docs/backend-foundation-architecture.md` | Phase 2 Flask backend foundation |
 | Phase 5 Dataset Preparation | `docs/dataset.md` | Phase 5 dataset preparation |
 | Phase 6 Model Training | `docs/ai-training.md` | Phase 6 model training and evaluation |
 | Phase 7 Digital Simulation | `docs/simulation.md` | Phase 7 digital simulation |

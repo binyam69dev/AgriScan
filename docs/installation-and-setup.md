@@ -170,6 +170,6 @@ for exact verification details.
 
 ## Related Phase 2 Documentation
 
-- [Phase 2 — Backend Foundation](phase-2-backend-foundation.md)
+- [Phase 2 — Backend Foundation](docs/backend-foundation-architecture.md)
 - [Backend Configuration — Phase 2](configuration.md)
 - [Running and Testing the Backend — Phase 2](running-and-testing.md)

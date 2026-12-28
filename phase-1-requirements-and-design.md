@@ -13,7 +13,7 @@ Phase 1 covers requirements analysis, system design, architecture, interface con
 **Phase 1 status: Approved.** The requirements, architecture, contracts, technology baseline, decisions D1–D7, and roadmap were reviewed and explicitly approved before Phase 2 implementation.
 
 Phase 2 is the first implementation phase and is documented separately in
-[`docs/phase-2-backend-foundation.md`](docs/phase-2-backend-foundation.md). Phases 3–7 remain planned and are not implemented.
+[`docs/backend-foundation-architecture.md`](docs/backend-foundation-architecture.md). Phases 3–7 remain planned and are not implemented.
 
 ## 3. Dependencies
 
@@ -367,7 +367,7 @@ Phase 2 implemented and verified the approved backend foundation subset without 
 - No AI services, prediction endpoint, datasets, training code, models, simulation, or Flutter work.
 - Phase 2 backend test suite: `55 passed` in normal, isolated exact-pin, and fresh clean-install environments; both documented startup modes returned the exact health contract, and invalid configuration exited with status `1` without traceback or server start.
 
-Detailed Phase 2 evidence is in [docs/phase-2-backend-foundation.md](docs/phase-2-backend-foundation.md), [docs/running-and-testing.md](docs/running-and-testing.md), and [docs/installation-and-setup.md](docs/installation-and-setup.md).
+Detailed Phase 2 evidence is in [docs/backend-foundation-architecture.md](docs/backend-foundation-architecture.md), [docs/running-and-testing.md](docs/running-and-testing.md), and [docs/installation-and-setup.md](docs/installation-and-setup.md).
 
 ## 13. Known Issues and Pending Verification
 

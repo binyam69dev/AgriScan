@@ -352,6 +352,6 @@ replace explicit human approval or authorize Phase 3.
 
 ## 14. Related Phase 2 Documentation
 
-- [Phase 2 — Backend Foundation](phase-2-backend-foundation.md)
+- [Phase 2 — Backend Foundation](docs/backend-foundation-architecture.md)
 - [Backend Configuration — Phase 2](configuration.md)
 - [Backend Installation and Setup — Phase 2](installation-and-setup.md)

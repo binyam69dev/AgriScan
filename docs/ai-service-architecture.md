@@ -489,7 +489,7 @@ python -B -m pytest -p no:cacheprovider backend/tests -q
 | System Architecture | `architecture.md` | Approved target architecture, module boundaries, dependency rules |
 | API and Interface Contracts | `api-reference.md` | HTTP API, D2 decision rule, provider contract, preprocessing contract |
 | Phase 4 Prediction API | `docs/prediction-api.md` | Phase 4 integration, cross-phase compatibility |
-| Phase 2 Backend Foundation | `docs/phase-2-backend-foundation.md` | Phase 2 Flask backend foundation |
+| Phase 2 Backend Foundation | `docs/backend-foundation-architecture.md` | Phase 2 Flask backend foundation |
 | Running and Testing | `docs/running-and-testing.md` | Backend startup, test commands, AI-independence verification |
 | Testing and Acceptance Plan | `testing-and-acceptance.md` | Test strategy, phase ownership, acceptance gates |
 | Project Overview | `project-overview.md` | Project scope, six classes, decisions D1–D7 |

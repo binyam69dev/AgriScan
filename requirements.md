@@ -6,7 +6,7 @@
 This document defines AgriScan's functional and non-functional requirements across Phases 1–7.
 
 - Phase 1 requirements are **Approved**.
-- Phase 2 requirements are **Approved (verified)**; their implementation and verification evidence is recorded in `docs/phase-2-backend-foundation.md`.
+- Phase 2 requirements are **Approved (verified)**; their implementation and verification evidence is recorded in `docs/backend-foundation-architecture.md`.
 - Requirements for Phases 3–7 are **Planned** until their respective phases are authorized and completed.
 - Each requirement has a unique ID, an assigned module or interface, and a verification criterion.
 - Requirements must remain traceable to the approved architecture, roadmap, and phase boundaries.
