@@ -87,9 +87,9 @@ verification commands used:
 .\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider backend\tests -q
 ```
 
-Fresh Phase 2 verification evidence (2026-12-23): `55 passed` in the normal
-development environment, `55 passed` in the existing isolated environment with
-the exact approved pins, and `55 passed` in a newly created temporary clean
+Fresh Phase 2 verification evidence (2026-12-23): `50 passed` in the normal
+development environment, `50 passed` in the existing isolated environment with
+the exact approved pins, and `50 passed` in a newly created temporary clean
 Python 3.11.9 environment outside the repository after running the documented
 installation commands above. The clean environment reported Flask `3.1.3`,
 Werkzeug `3.1.9`, and pytest `9.2.0`; both documented startup modes were also
@@ -153,7 +153,7 @@ A completed installation can be checked by:
 3. Requesting `GET /api/health` and observing HTTP `200` with body
    `{"status":"ok"}`.
 
-Fresh Phase 2 verification recorded `55 passed` in normal, isolated exact-pin,
+Fresh Phase 2 verification recorded `50 passed` in normal, isolated exact-pin,
 and clean-install environments and HTTP `200` with exact body `{"status":"ok"}`
 from both startup modes; see [running-and-testing.md](running-and-testing.md)
 for exact verification details.

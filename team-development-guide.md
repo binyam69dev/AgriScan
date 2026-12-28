@@ -21,7 +21,7 @@ The physical robot is **not** required for software development, AI service deve
 
 ## 2. Required Software
 
-Based on existing approved project evidence (`technology-stack.md`, `phase-1-requirements-and-design.md`):
+Based on existing approved project evidence (`technology-stack.md`, `docs/requirements-and-design.md`):
 
 | Component | Version | Purpose |
 |-----------|---------|---------|
@@ -139,7 +139,7 @@ From the repository root:
 .\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider ai_services\tests -q
 ```
 
-Verified result: `55 passed` (Phase 2) and `56 passed` (Phase 3), both with 0 failed and 0 skipped.
+Verified result: `50 passed` (Phase 2) in normal, isolated exact-pin, and clean-install environments, both with 0 failed and 0 skipped. Historical documentation previously recorded `55 passed`, but direct count of the Phase 2 test suite yields 50 tests.
 
 ## 8. Configuration and Environment Variables
 
@@ -220,7 +220,7 @@ Remove-Item Env:PORT -ErrorAction SilentlyContinue
 |------------|--------|-------|
 | Flask backend (`backend/`) | Implemented and verified | Phase 2 |
 | `GET /api/health` | Implemented and verified | Phase 2 |
-| Backend tests (`55 passed`) | Implemented and verified | Phase 2 |
+| Backend tests (`50 passed`) | Implemented and verified | Phase 2 |
 | AI service (`ai_services/`) | Implemented and verified | Phase 3 |
 | Mock provider | Implemented and verified | Phase 3 |
 | Keras provider placeholder | Implemented and verified | Phase 3 |

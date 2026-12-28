@@ -227,9 +227,9 @@ To avoid creating Python bytecode or pytest cache files:
 
 | Check | Command / method | Result |
 |-------|------------------|--------|
-| Normal development tests | `python -B -m pytest -p no:cacheprovider backend\tests -q` | `55 passed` (Phase 2 test suite only; excludes Phase 4 prediction test files) |
-| Existing isolated exact-pin environment tests | Isolated Python 3.11.9 environment with exact approved pins plus pytest | `55 passed` (Phase 2 test suite only; excludes Phase 4 prediction test files) |
-| Fresh clean-install tests | Temporary Python 3.11.9 virtual environment outside the repository; exact documented `pip install` commands | `55 passed` (Phase 2 test suite only; excludes Phase 4 prediction test files) |
+| Normal development tests | `python -B -m pytest -p no:cacheprovider backend\tests -q` | `50 passed` (Phase 2 test suite only; excludes Phase 4 prediction test files) |
+| Existing isolated exact-pin environment tests | Isolated Python 3.11.9 environment with exact approved pins plus pytest | `50 passed` (Phase 2 test suite only; excludes Phase 4 prediction test files) |
+| Fresh clean-install tests | Temporary Python 3.11.9 virtual environment outside the repository; exact documented `pip install` commands | `50 passed` (Phase 2 test suite only; excludes Phase 4 prediction test files) |
 | Installed clean-environment versions | `importlib.metadata.version()` and `pip list --format=freeze` | Python `3.11.9`, Flask `3.1.3`, Werkzeug `3.1.9`, pytest `9.2.0` |
 | Live server — package mode | `python -B -m backend.main` | HTTP `200`, byte-exact body `b'{"status":"ok"}'`, content type `application/json`, listener `127.0.0.1:5000`, debug mode off, no debugger |
 | Live server — direct-script mode | `python -B backend/main.py` with alternate `PORT` | HTTP `200`, byte-exact body `b'{"status":"ok"}'`, content type `application/json`, loopback listener on configured port, debug mode off, no debugger |
@@ -247,7 +247,7 @@ The Phase 2 test suite covers: application factory behavior, configuration defau
 
 `backend/app/routes/predict.py` and `backend/app/services/prediction.py` were added during Phase 4 to implement `POST /api/predict` image upload validation, decoding, preprocessing integration, and prediction coordination. These files are **not** imported or registered by Phase 2's `create_app()`. The `test_phase_2_registers_only_health_endpoint` test verifies that `create_app()` registers only `/api/health`.
 
-Phase 4 test files (`backend/tests/test_predict.py` and `backend/tests/test_keras_inference.py`) exist under `backend/tests/` but are separate from the original Phase 2 test suite. The recorded Phase 2 test count of 55 passed refers to the original Phase 2 test files only and excludes these Phase 4 prediction-related tests.
+Phase 4 test files (`backend/tests/test_predict.py` and `backend/tests/test_keras_inference.py`) exist under `backend/tests/` but are separate from the original Phase 2 test suite. The recorded Phase 2 test count of 50 passed refers to the original Phase 2 test files only and excludes these Phase 4 prediction-related tests. Historical documentation previously recorded `55 passed`; direct count of the Phase 2 test suite yields 50 tests.
 
 Phase 2 does not implement: AI inference, image upload reception or validation, image decoding, preprocessing integration, dataset preparation, model training, real-model loading, software simulation, Flutter mobile application, or physical robot/actuator control.
 
@@ -293,7 +293,7 @@ Phase 2 implements only the foundation contracts owned by Phase 2. Planned modul
 | API and Interface Contracts | `api-reference.md` | HTTP API, exact health response, Phase 2 ownership of 404/405/500 |
 | Requirements Registry | `requirements.md` | `FR-P2-001` through `FR-P2-004` and `NFR-P2-001` through `NFR-P2-003` |
 | Testing and Acceptance Plan | `testing-and-acceptance.md` | Test strategy, phase ownership, acceptance gates |
-| Phase 1 Requirements and Design | `phase-1-requirements-and-design.md` | Phase 1 scope, design record, and verification evidence |
+| Phase 1 Requirements and Design | `docs/requirements-and-design.md` | Phase 1 scope, design record, and verification evidence |
 | Project Overview | `project-overview.md` | Project scope, phase boundaries, approved technical decisions |
 
 ---

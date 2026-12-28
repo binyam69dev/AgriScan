@@ -37,7 +37,7 @@ The following documents define the approved Phase 1 design and planning baseline
 | [technology-stack.md](technology-stack.md)                               | Technology versions, dependency policy, and configuration baseline |
 | [development-roadmap.md](development-roadmap.md)                         | Development phases 1–7 and phase boundaries                       |
 | [testing-and-acceptance.md](testing-and-acceptance.md)                   | Test strategy, verification, and acceptance criteria               |
-| [phase-1-requirements-and-design.md](phase-1-requirements-and-design.md) | Phase 1 scope, design record, and verification evidence            |
+| [docs/requirements-and-design.md](docs/requirements-and-design.md) | Phase 1 scope, design record, and verification evidence            |
 
 ### Phase 2 — Backend Foundation
 
