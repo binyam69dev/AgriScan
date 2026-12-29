@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "policy_id": "proposed_source_map_mapped_same_class_near_dup_controlled_v1",
+  "policy_name": "Proposed source-map-verified, same-class near-duplicate-controlled evaluation subset",
+  "status": "approved_for_evaluation_reporting",
+  "proposal_only": true,
+  "approved": true,
+  "authorized_for_training_or_model_selection": false,
+  "note": "This file encodes the evaluation protocol proposed in the Phase 5 design report for read-only audit and reproducibility only. It does not approve or apply the B1 split, does not approve an evaluation policy, and must not be used for Phase 6 training, model selection, or final evaluation without explicit owner approval.",
+  "source_split": {
+    "name": "B1_proposed_leaf_aware_split",
+    "manifest": "ai_training/proposals/leaf_aware_split/proposed_split_manifest.json",
+    "status": "proposed_pending_owner_approval",
+    "applied": false
+  },
+  "near_duplicate_definition": {
+    "artifact": "ai_training/dataset/near_duplicate_pairs.json",
+    "method": "average_hash",
+    "hash_size": 8,
+    "threshold": 3,
+    "note": "The near-duplicate metric is an 8x8 average-hash Hamming distance threshold. It is a similarity proxy, not biological leaf identity or label evidence."
+  },
+  "primary_strategy": "mapped_same_class_d_le_3",
+  "strategies": {
+    "full_b1": {
+      "description": "All B1 proposed validation and test images.",
+      "identity_statuses": [
+        "source_map_mapped",
+        "unresolved"
+      ],
+      "exclude_if_train_near_duplicate": null
+    },
+    "mapped_only": {
+      "description": "B1 proposed held-out images with source-map-mapped leaf identity only.",
+      "identity_statuses": [
+        "source_map_mapped"
+      ],
+      "exclude_if_train_near_duplicate": null
+    },
+    "full_same_class_d_le_1": {
+      "description": "All B1 proposed held-out images except those linked to a training image by a same-class average-hash near-duplicate at distance <= 1.",
+      "identity_statuses": [
+        "source_map_mapped",
+        "unresolved"
+      ],
+      "exclude_if_train_near_duplicate": {
+        "class_relation": "same_class",
+        "max_distance": 1
+      }
+    },
+    "mapped_same_class_d_le_1": {
+      "description": "Source-map-mapped B1 held-out images except those linked to a training image by a same-class near-duplicate at distance <= 1.",
+      "identity_statuses": [
+        "source_map_mapped"
+      ],
+      "exclude_if_train_near_duplicate": {
+        "class_relation": "same_class",
+        "max_distance": 1
+      }
+    },
+    "mapped_same_class_d_le_3": {
+      "description": "Proposed primary subset: source-map-mapped B1 held-out images except those linked to a training image by a same-class near-duplicate at the frozen average-hash distance <= 3.",
+      "identity_statuses": [
+        "source_map_mapped"
+      ],
+      "exclude_if_train_near_duplicate": {
+        "class_relation": "same_class",
+        "max_distance": 3
+      }
+    },
+    "full_same_class_d_le_3": {
+      "description": "All B1 proposed held-out images except those linked to a training image by a same-class near-duplicate at distance <= 3.",
+      "identity_statuses": [
+        "source_map_mapped",
+        "unresolved"
+      ],
+      "exclude_if_train_near_duplicate": {
+        "class_relation": "same_class",
+        "max_distance": 3
+      }
+    },
+    "full_any_class_d_le_3": {
+      "description": "Over-conservative sensitivity view: all B1 held-out images except any image linked to a training image by a near-duplicate of any class at distance <= 3.",
+      "identity_statuses": [
+        "source_map_mapped",
+        "unresolved"
+      ],
+      "exclude_if_train_near_duplicate": {
+        "class_relation": "any_class",
+        "max_distance": 3
+      }
+    },
+    "mapped_any_class_d_le_3": {
+      "description": "Over-conservative sensitivity view: source-map-mapped B1 held-out images except any image linked to a training image by a near-duplicate of any class at distance <= 3.",
+      "identity_statuses": [
+        "source_map_mapped"
+      ],
+      "exclude_if_train_near_duplicate": {
+        "class_relation": "any_class",
+        "max_distance": 3
+      }
+    },
+    "unresolved_only": {
+      "description": "Sensitivity view: B1 held-out images with unresolved biological leaf identity only. Not leaf-aware.",
+      "identity_statuses": [
+        "unresolved"
+      ],
+      "exclude_if_train_near_duplicate": null
+    },
+    "unresolved_same_class_d_le_3": {
+      "description": "Sensitivity view: unresolved B1 held-out images except those linked to a training image by a same-class near-duplicate at distance <= 3. Still not leaf-aware.",
+      "identity_statuses": [
+        "unresolved"
+      ],
+      "exclude_if_train_near_duplicate": {
+        "class_relation": "same_class",
+        "max_distance": 3
+      }
+    }
+  },
+  "companion_report_requirements": {
+    "required_metric_sets": [
+      "full_b1",
+      "mapped_only",
+      "mapped_same_class_d_le_3",
+      "full_same_class_d_le_3",
+      "unresolved_only",
+      "unresolved_same_class_d_le_3",
+      "mapped_same_class_d_le_1",
+      "full_same_class_d_le_1",
+      "mapped_any_class_d_le_3",
+      "full_any_class_d_le_3"
+    ],
+    "mandatory_companion_reports": [
+      "Full B1 held-out evaluation (2,805 images) and exclusion waterfall",
+      "Unresolved-identity sensitivity report labeled not leaf-aware (723 full; 520 strict-controlled)",
+      "Per-class and validation/test denominators with confidence intervals",
+      "Validation-test near-duplicate exposure report",
+      "Cross-class near-duplicate and label-conflict review flags",
+      "Source split, pair artifact, policy, and output artifact hashes"
+    ],
+    "rules": [
+      "Never report the proposed primary subset as the test set without the full B1 companion metrics and exclusion counts.",
+      "Never label unresolved-identity images as leaf-aware.",
+      "Never report an aggregate metric without per-class counts, per-class metrics, and validation/test denominators.",
+      "Never describe cross-class near-duplicates as confirmed label errors or merge them as leaves.",
+      "Every excluded held-out image must have a machine-readable, reproducible exclusion reason.",
+      "Do not use this policy for Phase 6 training or final evaluation until the owner explicitly approves it."
+    ]
+  },
+  "decision_gates": [
+    "Owner approval is required before adopting this evaluation policy or applying B1.",
+    "Curator/source-owner review is required for priority same-class d0/d1 pairs, cross-class near-duplicate label conflicts, GH_HL Leaf 170/173, and RS_Erly.B 6341.",
+    "Owner/legal review is required for CC BY-SA 3.0 ShareAlike, prepared-subset redistribution, and trained-model-weight licensing.",
+    "Phase 6 training remains unauthorized until Phase 5 acceptance and separate Phase 6 authorization."
+  ]
+}

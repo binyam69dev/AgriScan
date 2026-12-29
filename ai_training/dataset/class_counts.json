@@ -1,0 +1,11 @@
+{
+  "total_images": 9350,
+  "class_counts": {
+    "Bacterial_spot": 2127,
+    "Early_blight": 1000,
+    "Late_blight": 1909,
+    "Leaf_Mold": 952,
+    "Septoria_leaf_spot": 1771,
+    "healthy": 1591
+  }
+}
