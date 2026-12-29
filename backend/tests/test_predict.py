@@ -44,7 +44,7 @@ def app():
     from backend.app.routes.predict import predict_bp
 
     app = create_app()
-    app.register_blueprint(predict_bp)
+    assert predict_bp.name in app.blueprints, "predict_bp must be registered by create_app()"
     return app
 
 
@@ -141,15 +141,31 @@ def test_invalid_image_data(client):
 
 
 def test_upload_at_byte_limit(client):
-    """Upload exactly at 5 MB byte limit is accepted."""
-    # Create image data exactly at MAX_UPLOAD_BYTES
-    large_bytes = b"\x00" * MAX_UPLOAD_BYTES
-    data = {"image": (io.BytesIO(large_bytes), "test.jpg")}
+    """Upload exactly at 5 MB byte limit with a valid image is accepted."""
+    img = Image.new("RGB", (100, 100), (100, 150, 200))
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG")
+    img_bytes = buf.getvalue()
+
+    # Pad to exactly MAX_UPLOAD_BYTES with trailing bytes (JPEG decoders ignore trailing data after EOI marker)
+    pad_bytes = MAX_UPLOAD_BYTES - len(img_bytes)
+    if pad_bytes < 0:
+        # Image already exceeds limit, make it smaller first
+        img = Image.new("RGB", (10, 10), (100, 150, 200))
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG")
+        img_bytes = buf.getvalue()
+        pad_bytes = MAX_UPLOAD_BYTES - len(img_bytes)
+
+    padded = img_bytes + b"\x00" * pad_bytes
+    assert len(padded) == MAX_UPLOAD_BYTES
+
+    data = {"image": (io.BytesIO(padded), "test.jpg")}
     response = client.post("/api/predict", data=data, content_type="multipart/form-data")
-    # Should fail at image decoding (not a valid image), not at byte limit
-    assert response.status_code == 400
-    data = response.get_json()
-    assert data["error"]["code"] == "INVALID_IMAGE"
+    assert response.status_code == 200
+    result = response.get_json()
+    assert set(result.keys()) == {"label", "confidence", "provider", "is_uncertain"}
+    assert result.get("label") in ("healthy", "diseased", "unknown")
 
 
 def test_upload_exceeding_byte_limit(client):
@@ -177,39 +193,10 @@ def test_upload_exceeding_pixel_limit(client):
     assert data["error"]["message"] == "Image exceeds the approved size limit."
 
 
-def test_upload_exact_byte_limit_valid_image(client):
-    """Upload exactly at 5 MB byte limit with a valid JPEG image is accepted."""
-    img = Image.new("RGB", (100, 100), (100, 150, 200))
-    buf = io.BytesIO()
-    img.save(buf, format="JPEG")
-    img_bytes = buf.getvalue()
-
-    # Pad to exactly MAX_UPLOAD_BYTES with trailing bytes (JPEG decoders ignore trailing data after EOI marker)
-    pad_bytes = MAX_UPLOAD_BYTES - len(img_bytes)
-    if pad_bytes < 0:
-        # Image already exceeds limit, make it smaller first
-        img = Image.new("RGB", (10, 10), (100, 150, 200))
-        buf = io.BytesIO()
-        img.save(buf, format="JPEG")
-        img_bytes = buf.getvalue()
-        pad_bytes = MAX_UPLOAD_BYTES - len(img_bytes)
-
-    padded = img_bytes + b"\x00" * pad_bytes
-    assert len(padded) == MAX_UPLOAD_BYTES
-
-    data = {"image": (io.BytesIO(padded), "test.jpg")}
-    response = client.post("/api/predict", data=data, content_type="multipart/form-data")
-    assert response.status_code == 200
-    result = response.get_json()
-    assert set(result.keys()) == {"label", "confidence", "provider", "is_uncertain"}
-    assert result.get("label") in ("healthy", "diseased", "unknown")
-
-
-def test_upload_exactly_at_limit_bytes(client):
-    """Upload exactly at 5 MB byte limit returns 413 FILE_TOO_LARGE."""
-    # 5 MB = 5,242,880 bytes. One byte more = 5,242,881 bytes.
-    oversized = b"\x00" * (MAX_UPLOAD_BYTES + 1)
-    data = {"image": (io.BytesIO(oversized), "test.jpg")}
+def test_upload_exceeding_byte_limit(client):
+    """Upload exceeding 5 MB byte limit returns 413 FILE_TOO_LARGE."""
+    large_bytes = b"\x00" * (MAX_UPLOAD_BYTES + 1)
+    data = {"image": (io.BytesIO(large_bytes), "test.jpg")}
     response = client.post("/api/predict", data=data, content_type="multipart/form-data")
     assert response.status_code == 413
     data = response.get_json()
@@ -218,7 +205,7 @@ def test_upload_exactly_at_limit_bytes(client):
 
 
 def test_upload_decompression_bomb(client):
-    """Upload image exceeding Pillow's MAX_IMAGE_PIXELS returns 400 INVALID_IMAGE."""
+    """Upload image exceeding Pillow's MAX_IMAGE_PIXELS returns 413 FILE_TOO_LARGE."""
     original_open = Image.open
 
     def mock_open(*args, **kwargs):
@@ -232,12 +219,42 @@ def test_upload_decompression_bomb(client):
         img_bytes = buf.getvalue()
         data = {"image": (io.BytesIO(img_bytes), "test.jpg")}
         response = client.post("/api/predict", data=data, content_type="multipart/form-data")
-        assert response.status_code == 400
+        assert response.status_code == 413
         data = response.get_json()
-        assert data["error"]["code"] == "INVALID_IMAGE"
-        assert data["error"]["message"] == "Image is corrupt, undecodable, or invalid."
+        assert data["error"]["code"] == "FILE_TOO_LARGE"
+        assert data["error"]["message"] == "Image exceeds the approved size limit."
     finally:
         Image.open = original_open
+
+
+def test_preprocessing_error_maps_to_500_internal_error(client):
+    """PreprocessingError maps to HTTP 500 INTERNAL_ERROR, not exposed to client."""
+    from unittest.mock import patch
+
+    from ai_services.errors import PreprocessingError
+
+    img_bytes = make_test_image("JPEG", (100, 100), (100, 150, 200))
+
+    with patch("ai_services.preprocessing.transforms.preprocess_image") as mock_preprocess:
+        mock_preprocess.side_effect = PreprocessingError("Preprocessing failed internally")
+
+        data = {"image": (io.BytesIO(img_bytes), "test.jpg")}
+        response = client.post("/api/predict", data=data, content_type="multipart/form-data")
+
+        assert response.status_code == 500
+        result = response.get_json()
+        assert result == {
+            "error": {
+                "code": "INTERNAL_ERROR",
+                "message": "An unexpected internal error occurred.",
+            }
+        }
+
+        # Internal exception details must not leak to the client
+        body = response.get_data(as_text=True)
+        assert "PreprocessingError" not in body
+        assert "Preprocessing failed internally" not in body
+        assert "Traceback" not in body
 
 
 def test_provider_unavailable(client):

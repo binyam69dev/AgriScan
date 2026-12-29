@@ -82,8 +82,10 @@ def create_app(
     _configure_logging(app)
 
     from .routes.health import health_bp
+    from .routes.predict import predict_bp
 
     app.register_blueprint(health_bp)
+    app.register_blueprint(predict_bp)
     _register_error_handlers(app)
 
     app.logger.info("AgriScan backend application initialized")

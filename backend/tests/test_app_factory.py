@@ -43,4 +43,4 @@ def test_create_app_rejects_invalid_explicit_configuration():
 
 def test_phase_2_registers_only_health_endpoint(app):
     rules = {rule.rule for rule in app.url_map.iter_rules() if rule.endpoint != "static"}
-    assert rules == {"/api/health"}
+    assert rules == {"/api/health", "/api/predict"}

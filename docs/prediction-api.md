@@ -104,8 +104,8 @@ Exact message templates for Phase 4 error codes:
 
 **Implementation:**
 
-- `Pillow==10.4.0` is added to `backend/requirements.txt`.
-- Pillow is used only for Phase 4 image upload validation and decoding (format detection, integrity checks).
+- `Pillow==10.4.0` is declared in `ai_services/requirements.txt`.
+- Pillow is used by Phase 3 AI service preprocessing and Phase 4 image upload validation and decoding (format detection, integrity checks).
 - Backend and AI-service dependency responsibilities remain separated.
 
 ### Decision 4: EXIF Orientation Correction
@@ -324,7 +324,7 @@ No internal probability vectors or provider internals are exposed through the pu
 
 | Document | Path | Relationship |
 |---|---|---|
-| Phase 3 AI Service Architecture | `phase-3-ai-service-architecture.md` | Phase 3 preprocessing and AI service foundation |
+| Phase 3 AI Service Architecture | `docs/ai-service-architecture.md` | Phase 3 preprocessing and AI service foundation |
 | Phase 2 Backend Foundation | `docs/backend-foundation-architecture.md` | Phase 2 Flask backend foundation |
 | Phase 5 Dataset Preparation | `docs/dataset.md` | Phase 5 dataset preparation |
 | Phase 6 Model Training | `docs/ai-training.md` | Phase 6 model training and evaluation |
