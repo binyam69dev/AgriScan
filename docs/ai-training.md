@@ -762,6 +762,56 @@ The Phase 6 closure package recorded five mandatory technical deviations and sta
 - Evaluation reporting: use the accepted test set for Tier 1 and report Tier 2/Tier 3 separately; never substitute filtered subsets for Tier 1.
 - Reproducibility: follow M-5 only under separate authorization; do not treat the limited smoke test as MobileNetV2 production reproducibility evidence.
 
+### 12.5 Model Provisioning and SHA-256 Checksum Verification
+
+**Scope:** Internal team reference for obtaining and verifying the trained model artifact. No model download system is created or maintained by this documentation. Model weights are internal-use-only under D-07 and must not be redistributed without separate legal review and owner approval.
+
+| Attribute | Value |
+|-----------|-------|
+| Expected artifact path | `models/best_model.keras` |
+| Expected file size | 9,662,605 bytes |
+| Expected SHA-256 | `d5e4cca1b9f8fedce06e399c43aac658c40ed7df3d5ccda058053995bba5f86a` |
+| Git tracking | Not tracked; `models/**` is ignored by `.gitignore` |
+| Redistribution | NOT APPROVED — owner/legal review required (D-07) |
+
+#### Obtaining the Model
+
+Team members must obtain `models/best_model.keras` through an approved internal source (e.g., internal artifact store, shared drive, or direct transfer from the owner). The file must not be downloaded from public sources or redistributed outside the project.
+
+#### Verifying the SHA-256 Checksum (Windows PowerShell)
+
+After obtaining `models/best_model.keras`, verify its integrity before use:
+
+```powershell
+# Calculate SHA-256 of the local file
+$hash = Get-FileHash -Path "models\best_model.keras" -Algorithm SHA256
+$hash.Hash
+```
+
+Expected output:
+
+```
+D5E4CCA1B9F8FEDCE06E399C43AAC658C40ED7DF3D5CCDA058053995BBA5F86A
+```
+
+Compare the output against the expected SHA-256:
+
+```
+d5e4cca1b9f8fedce06e399c43aac658c40ed7df3d5ccda058053995bba5f86a
+```
+
+#### If the File Is Missing or Checksum Does Not Match
+
+- **Missing file:** Do not proceed with evaluation or inference. Obtain the artifact from the approved internal source.
+- **Checksum mismatch:** Do not use the artifact. The file may be corrupted, tampered with, or from a different version. Re-obtain from the approved internal source and re-verify.
+- **Unverified artifact:** Never use a model artifact whose SHA-256 has not been verified against the expected value above.
+
+#### Licensing Restrictions
+
+- Model weights are **internal-use-only** under D-07.
+- No redistribution of trained model weights without separate legal review and owner approval.
+- No public export or sharing of model artifacts.
+
 ---
 
 ## 13. Earlier Resolution Pass — Pre-Closure Technical Record (HEAD `547e227...`)

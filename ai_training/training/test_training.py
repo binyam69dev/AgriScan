@@ -27,8 +27,11 @@ from ai_training.training.train_phase6 import (
     load_images,
     setup_deterministic_environment,
     train_model,
+    _load_and_preprocess_image,
 )
 from ai_training.training.validate_config import validate_config
+from ai_services.preprocessing.transforms import preprocess_image
+from PIL import Image as PILImage
 
 CLASS_NAMES_LIST = [
     "Bacterial_spot",
@@ -260,6 +263,67 @@ def test_no_training_side_effects():
             assert current_hash == file_hashes[str(full_path)], f"File modified: {fp}"
 
 
+def test_preprocessing_parity():
+    """Test that training and inference preprocessing produce equivalent tensors.
+
+    Verifies that _load_and_preprocess_image() (training path) and
+    preprocess_image() (inference path) produce numerically equivalent
+    output for the same input image: shape (224, 224, 3) vs (1, 224, 224, 3),
+    float32 dtype, [0, 1] value range, and approximate numerical equality.
+    """
+    import os
+
+    # Create a small test image
+    img = PILImage.new("RGB", (100, 100), color=(128, 64, 32))
+
+    # Save to temp file for training path (which reads from filepath)
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as f:
+            temp_path = f.name
+            img.save(temp_path, format="JPEG")
+
+        # Training preprocessing: filepath -> TF tensor (224, 224, 3)
+        train_tensor, train_label = _load_and_preprocess_image(temp_path, 0)
+        train_np = train_tensor.numpy()
+
+        # Inference preprocessing: PIL Image -> NumPy array (1, 224, 224, 3)
+        pil_img = PILImage.open(temp_path)
+        inference_tensor = preprocess_image(pil_img)
+
+        # Add batch dimension to training for comparison
+        train_batched = np.expand_dims(train_np, axis=0)
+
+        # Verify shapes
+        assert train_np.shape == (224, 224, 3), f"Training shape: {train_np.shape}"
+        assert inference_tensor.shape == (
+            1,
+            224,
+            224,
+            3,
+        ), f"Inference shape: {inference_tensor.shape}"
+
+        # Verify dtypes
+        assert train_batched.dtype == np.float32
+        assert inference_tensor.dtype == np.float32
+
+        # Verify value ranges [0, 1]
+        assert np.all(train_batched >= 0.0) and np.all(train_batched <= 1.0)
+        assert np.all(inference_tensor >= 0.0) and np.all(inference_tensor <= 1.0)
+
+        # Verify approximate numerical equality (TF and PIL resize may differ slightly)
+        assert np.allclose(
+            train_batched, inference_tensor, atol=1e-2, rtol=1e-2
+        ), "Training and inference preprocessing produce different results"
+
+        # Verify label one-hot encoding
+        assert train_label.shape == (6,)
+        assert train_label.numpy()[0] == 1.0
+    finally:
+        if temp_path is not None:
+            os.unlink(temp_path)
+
+
 if __name__ == "__main__":
     test_config_validation()
     test_config_values()
@@ -275,4 +339,5 @@ if __name__ == "__main__":
         test_checkpoint_save_load(tmp_path)
     test_failure_handling_invalid_split()
     test_no_training_side_effects()
+    test_preprocessing_parity()
     print("All training tests passed!")
