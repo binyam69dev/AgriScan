@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>AgriScan Phase 8 Dashboard</title>
+</head>
+<body>
+    <h1>AgriScan Phase 8 — Simulation Dashboard</h1>
+
+    <h2>Status</h2>
+    <p>Run ID: {{ state.run_id or "—" }}</p>
+    <p>Status: {{ state.status }}</p>
+    {% if state.error %}
+    <p style="color:red;">Error: {{ state.error }}</p>
+    {% endif %}
+    {% if state.filepath %}
+    <p>Results saved to: {{ state.filepath }}</p>
+    {% endif %}
+
+    <form method="post" action="/run">
+        <button type="submit" {% if state.status == "running" %}disabled{% endif %}>
+            Run Simulation
+        </button>
+    </form>
+
+    <h2>Past Runs</h2>
+    {% if runs %}
+    <table border="1" cellpadding="4">
+        <tr>
+            <th>Run ID</th>
+            <th>Started</th>
+            <th>Completed</th>
+            <th>Successful</th>
+            <th>Failed</th>
+            <th>View</th>
+        </tr>
+        {% for run in runs %}
+        <tr>
+            <td>{{ run.run_id }}</td>
+            <td>{{ run.started_at }}</td>
+            <td>{{ run.completed_at }}</td>
+            <td>{{ run.successful }}</td>
+            <td>{{ run.failed }}</td>
+            <td><a href="/results/{{ run.run_id }}">View</a></td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p>No past runs.</p>
+    {% endif %}
+</body>
+</html>
