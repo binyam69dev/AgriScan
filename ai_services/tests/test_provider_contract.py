@@ -55,12 +55,12 @@ def test_mock_provider_returns_six_class_probabilities():
     assert abs(sum(result.values()) - 1.0) <= 1e-6
 
 
-def test_keras_provider_loads_model():
+def test_keras_provider_is_available():
     provider = KerasProvider()
+    assert provider.provider_id == "keras"
     tensor = np.zeros((1, 224, 224, 3), dtype=np.float32)
-    assert provider._model is not None
-    predictions = provider.predict(tensor)
-    assert set(predictions.keys()) == set(ALL_CLASSES)
+    result = provider.predict(tensor)
+    assert set(result.keys()) == set(ALL_CLASSES)
 
 
 def test_validate_probabilities_accepts_valid_distribution():

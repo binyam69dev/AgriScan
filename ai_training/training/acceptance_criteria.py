@@ -1,7 +1,7 @@
 """
 Phase 6 Model Acceptance Criteria - Executable Evaluator
 Read-only verification: checks metrics against owner-approved thresholds.
-All thresholds are PROPOSED and require owner approval (D-09).
+Default thresholds are owner-approved M-4 values.
 No training is performed - only validation of metric computation.
 """
 import json
@@ -11,15 +11,6 @@ from typing import Dict, List, Optional, Tuple
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-
-# Proposed D4 evaluation targets - NOT owner-approved
-# These are recommendations that require explicit owner approval
-PROPOSED_D4_TARGETS = {
-    "macro_f1_test": 0.80,
-    "per_class_f1_min": 0.70,
-    "overall_accuracy_test": 0.82,
-    "brier_score_max": 0.15,
-}
 
 class AcceptanceError(Exception):
     """Raised when an acceptance criterion fails."""
@@ -216,7 +207,7 @@ def evaluate_acceptance(
     # Macro F1
     results["macro_f1"] = _run_check(
         "macro_f1", check_macro_f1, per_class_f1,
-        targets.get("macro_f1_test", 0.80)
+        targets.get("macro_f1_test", 0.75)
     )
     
     # Per-class F1
@@ -227,13 +218,13 @@ def evaluate_acceptance(
     # Overall accuracy
     results["overall_accuracy"] = _run_check(
         "overall_accuracy", check_overall_accuracy, total_correct, total_samples,
-        targets.get("overall_accuracy_test", 0.82)
+        targets.get("overall_accuracy_test", 0.78)
     )
     
     # Brier score
     results["brier_score"] = _run_check(
         "brier_score", check_brier_score, probabilities, true_labels,
-        targets.get("brier_score_max", 0.15)
+        targets.get("brier_score_max", 0.20)
     )
     
     # Class coverage
@@ -309,4 +300,84 @@ if __name__ == "__main__":
         status = "PASS" if result["passed"] is True else ("FAIL" if result["passed"] is False else "SKIP")
         print(f"  {criterion}: {status} - {result['message']}")
     print(f"\nOverall: {'PASS' if results['overall_passed'] else 'FAIL'}")
-    print("\nNOTE: All thresholds are PROPOSED and require owner approval (D-09).")
+    print("\nNOTE: Default thresholds are owner-approved M-4 values.")
+
+    # --- Focused tests: default and partial-target behavior ---
+    # Use data that passes M-4 but would fail unapproved D4 thresholds:
+    #   macro_f1=0.78 (passes M-4 0.75, fails D4 0.80)
+    #   accuracy=0.90 (passes both M-4 0.78 and D4 0.82)
+    #   brier=0.045 (passes both M-4 0.20 and D4 0.15)
+    per_class_f1_partial = {
+        "Bacterial_spot": 0.85,
+        "Early_blight": 0.72,
+        "Late_blight": 0.88,
+        "Leaf_Mold": 0.72,
+        "Septoria_leaf_spot": 0.78,
+        "healthy": 0.82,
+    }
+    macro_f1_partial = sum(per_class_f1_partial.values()) / len(per_class_f1_partial)
+    total_correct_partial = 1263  # 0.90 * 1403
+    total_samples_partial = 1403
+    brier_partial = 0.045
+
+    # Well-calibrated probabilities: correct class p=0.85, one wrong class p=0.15
+    probs_partial = []
+    labels_partial = []
+    for i in range(total_samples_partial):
+        p = [0.0] * 6
+        true_label = i % 6
+        wrong_label = (i + 1) % 6
+        p[true_label] = 0.85
+        p[wrong_label] = 0.15
+        probs_partial.append(p)
+        labels_partial.append(true_label)
+
+    # Test 1: Default targets (targets=None) must use M-4 values
+    results_default = evaluate_acceptance(
+        per_class_f1=per_class_f1_partial,
+        total_correct=total_correct_partial,
+        total_samples=total_samples_partial,
+        probabilities=probs_partial,
+        true_labels=labels_partial,
+        expected_classes=list(per_class_f1_partial.keys()),
+    )
+    assert results_default["macro_f1"]["passed"] is True, (
+        f"Default macro_f1 should pass with M-4 (0.75), got: {results_default['macro_f1']['message']}"
+    )
+    assert results_default["overall_accuracy"]["passed"] is True, (
+        f"Default accuracy should pass with M-4 (0.78), got: {results_default['overall_accuracy']['message']}"
+    )
+    assert results_default["brier_score"]["passed"] is True, (
+        f"Default brier should pass with M-4 (0.20), got: {results_default['brier_score']['message']}"
+    )
+    assert results_default["per_class_f1"]["passed"] is True, (
+        f"Default per_class_f1 should pass with M-4 (0.70), got: {results_default['per_class_f1']['message']}"
+    )
+    assert results_default["overall_passed"] is True
+
+    # Test 2: Partial target dict must not silently fall back to unapproved D4 values
+    # Explicitly set macro_f1_test=0.80 (D4 value) — macro_f1=0.78 should FAIL
+    results_partial = evaluate_acceptance(
+        per_class_f1=per_class_f1_partial,
+        total_correct=total_correct_partial,
+        total_samples=total_samples_partial,
+        probabilities=probs_partial,
+        true_labels=labels_partial,
+        expected_classes=list(per_class_f1_partial.keys()),
+        targets={"macro_f1_test": 0.80},
+    )
+    assert results_partial["macro_f1"]["passed"] is False, (
+        f"macro_f1=0.78 should FAIL with explicit threshold 0.80, got: {results_partial['macro_f1']['message']}"
+    )
+    # Non-overridden metrics must fall back to M-4 (not D4)
+    assert results_partial["overall_accuracy"]["passed"] is True, (
+        f"Accuracy should pass with M-4 fallback (0.78), got: {results_partial['overall_accuracy']['message']}"
+    )
+    assert results_partial["brier_score"]["passed"] is True, (
+        f"Brier should pass with M-4 fallback (0.20), got: {results_partial['brier_score']['message']}"
+    )
+    assert results_partial["per_class_f1"]["passed"] is True, (
+        f"Per-class F1 should pass with M-4 fallback (0.70), got: {results_partial['per_class_f1']['message']}"
+    )
+
+    print("\n--- Default and partial-target threshold tests PASSED ---")

@@ -160,11 +160,11 @@ verification used:
 
 Fresh Phase 2 verification results (2026-12-23):
 
-- Normal development environment (Python 3.11.9): `55 passed`.
+- Normal development environment (Python 3.11.9): `50 passed`.
 - Existing isolated environment with exact approved pins (`Flask==3.1.3`,
-  `Werkzeug==3.1.9`, `pytest==9.2.0`): `55 passed`.
+  `Werkzeug==3.1.9`, `pytest==9.2.0`): `50 passed`.
 - Newly created temporary clean-install Python 3.11.9 environment outside the
-  repository, using the documented installation commands: `55 passed` with
+  repository, using the documented installation commands: `50 passed` with
   Flask `3.1.3`, Werkzeug `3.1.9`, and pytest `9.2.0` verified.
 
 Live-server verification on 2026-12-23 confirmed both `-m backend.main` and
@@ -318,8 +318,8 @@ evidence:
 - [x] Health and app creation work without AI/training dependencies.
 - [x] `/api/predict` is not implemented or registered in Phase 2.
 - [x] Runtime and test dependencies are separated with exact pins.
-- [x] Recorded test results: `55 passed` in normal, exact-pin isolated, and
-  clean-install environments.
+- [x] Recorded test results: `50 passed` in normal, exact-pin isolated, and
+  clean-install environments. Historical documentation previously recorded `55 passed`; direct count of the Phase 2 test suite yields 50 tests.
 
 This checklist records technical Phase 2 verification evidence; it does not
 replace explicit human approval or authorize Phase 3.
@@ -352,6 +352,6 @@ replace explicit human approval or authorize Phase 3.
 
 ## 14. Related Phase 2 Documentation
 
-- [Phase 2 — Backend Foundation](phase-2-backend-foundation.md)
+- [Phase 2 — Backend Foundation](docs/backend-foundation-architecture.md)
 - [Backend Configuration — Phase 2](configuration.md)
 - [Backend Installation and Setup — Phase 2](installation-and-setup.md)

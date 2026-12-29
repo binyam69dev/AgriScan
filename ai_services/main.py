@@ -14,7 +14,6 @@ from ai_services.config import load_config
 from ai_services.errors import ProviderUnavailableError
 from ai_services.models import validate_probabilities
 from ai_services.providers.base import AIProvider
-from ai_services.providers.keras_provider import KerasProvider
 from ai_services.providers.mock_provider import MockProvider
 from ai_services.utils.confidence import aggregate_and_decide, PredictionResult
 
@@ -39,7 +38,10 @@ def select_provider(provider_id: str | None = None) -> AIProvider:
     if provider_id == "mock":
         return MockProvider()
     if provider_id == "keras":
-        return KerasProvider()
+        from ai_services.providers.keras_provider import KerasProvider  # lazy import
+
+        model_path = os.environ.get("MODEL_PATH")
+        return KerasProvider(model_path=model_path)
 
     raise ValueError(
         f"Invalid provider_id {provider_id!r}: must be 'mock' or 'keras'."

@@ -34,7 +34,7 @@ AgriScan must keep its backend, AI services, and model training responsibilities
 
 ### AI Services — `ai_services/`
 
-- Pillow and NumPy support image decoding, preprocessing, and array handling where required.
+- Pillow and NumPy support image decoding, preprocessing, and array handling where required. Declared in `ai_services/requirements.txt`.
 - Phase 3 establishes the AI service, provider interface, mock provider, and confidence decision rule without requiring TensorFlow.
 - Phase 3 preprocessing foundations must not be confused with Phase 4 actual API upload validation and image reception.
 - Phase 4 integrates actual decoded and preprocessed images into the prediction workflow.
@@ -80,9 +80,7 @@ The check does not establish:
 
 Phase 2 backend dependency verification on 2026-12-23 installed the exact pins `Flask==3.1.3`, `Werkzeug==3.1.9`, and `pytest==9.2.0` in a newly created clean Python 3.11.9 virtual environment outside the repository and passed the 55-test backend suite. This verifies the Phase 2 dependency baseline only; it does not establish compatibility for later-phase dependencies.
 
-Runtime preprocessing output comparison between Pillow 10.4.0 and Pillow 13.0.0 remains unverified under decision D1.
-
-Pillow 13.0.0 must remain a proposed dependency until compatibility testing, output parity verification, and explicit approval are completed.
+Runtime preprocessing output comparison between Pillow 10.4.0 and Pillow 13.0.0 verified under decision D1 across 19 test cases with exact pixel parity for tested inputs. Pillow 13.0.0 remains a proposed dependency; compatibility is confirmed for tested inputs only, not all possible image modes or inputs.
 
 ## 4. Security Findings and Review Policy
 

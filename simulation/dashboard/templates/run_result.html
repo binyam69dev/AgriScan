@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Run {{ run_id }} — AgriScan Dashboard</title>
+</head>
+<body>
+    <h1>Run {{ run_id }}</h1>
+    <p><a href="/">&#8592; Back to dashboard</a></p>
+
+    <h2>Run Record</h2>
+    <ul>
+        <li>Run ID: {{ data.run.run_id }}</li>
+        <li>Started: {{ data.run.started_at }}</li>
+        <li>Completed: {{ data.run.completed_at }}</li>
+        <li>Successful: {{ data.run.successful_inspections }}</li>
+        <li>Failed: {{ data.run.failed_inspections }}</li>
+    </ul>
+
+    <h2>Inspection Records</h2>
+    {% if data.inspections %}
+    <table border="1" cellpadding="4">
+        <tr>
+            <th>ID</th>
+            <th>Location</th>
+            <th>Status</th>
+            <th>Label</th>
+            <th>Confidence</th>
+            <th>Provider</th>
+            <th>Uncertain</th>
+            <th>Image</th>
+        </tr>
+        {% for insp in data.inspections %}
+        <tr>
+            <td>{{ insp.inspection_id }}</td>
+            <td>{{ insp.virtual_location }}</td>
+            <td>{{ insp.status }}</td>
+            <td>{{ insp.prediction_label or "—" }}</td>
+            <td>{{ insp.confidence if insp.confidence is not none else "—" }}</td>
+            <td>{{ insp.provider or "—" }}</td>
+            <td>{{ insp.is_uncertain if insp.is_uncertain is not none else "—" }}</td>
+            <td>
+                {% if insp.image_identifier %}
+                <img src="/image/{{ insp.image_identifier }}" alt="{{ insp.image_identifier }}" width="100">
+                {% else %}
+                —
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p>No inspections.</p>
+    {% endif %}
+</body>
+</html>

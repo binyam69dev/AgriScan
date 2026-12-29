@@ -2,7 +2,7 @@
 
 **Repository:** `D:\PROJECTS\AgriScan`
 **Branch:** `backup/pre-flutter-development`
-**HEAD:** `8b61d3dc273778569b9e7ffab3ee8e9b2f26a0ca`
+**HEAD:** `7dda4fb3d18a4b3e55580592f7e1fddfb18daaf5`
 **Date:** 2026-12-27
 **Status:** Implementation guide for the verified Phase 7 digital simulation
 
@@ -50,6 +50,47 @@ No configuration changes are needed. The `KerasProvider` loads `models/best_mode
 
 ---
 
+## 3.1. Model Setup (External Artifact)
+
+The model checkpoint is **not** committed to Git. It must be obtained through an approved private distribution channel and placed manually.
+
+| Item | Value |
+|---|---|
+| Destination | `models/best_model.keras` |
+| Expected size | 9,662,605 bytes |
+| Expected SHA-256 | `d5e4cca1b9f8fedce06e399c43aac658c40ed7df3d5ccda058053995bba5f86a` |
+
+### Setup Steps (PowerShell)
+
+1. Obtain `best_model.keras` through the approved private distribution channel. Do not download from public sources.
+2. Create the `models` directory if it does not exist:
+
+   ```powershell
+   New-Item -ItemType Directory -Force -Path "models"
+   ```
+
+3. Place `best_model.keras` at `models/best_model.keras`.
+4. Verify the SHA-256 checksum:
+
+   ```powershell
+   Get-FileHash -Path "models\best_model.keras" -Algorithm SHA256
+   ```
+
+   Expected output hash: `d5e4cca1b9f8fedce06e399c43aac658c40ed7df3d5ccda058053995bba5f86a`
+
+5. Verify the file size:
+
+   ```powershell
+   (Get-Item "models\best_model.keras").Length
+   ```
+
+   Expected output: `9662605`
+
+**Licensing:** The pretrained weights license is unverified (inferred CC BY-SA 3.0 ShareAlike). Internal use only — do not redistribute without separate legal review (D-07).
+
+---
+
+
 ## 4. Selecting the Keras Provider
 
 The simulation explicitly selects the `keras` provider by setting `AGRISCAN_PROVIDER=keras` before each API call. This ensures the backend route's `select_provider()` resolves to `KerasProvider` rather than the default `mock` provider.
@@ -57,6 +98,57 @@ The simulation explicitly selects the `keras` provider by setting `AGRISCAN_PROV
 No manual environment variable configuration is required — the controller sets this internally.
 
 ---
+
+## 4.1. Dataset Setup (External Artifact)
+
+The dataset images are **not** committed to Git. Only `split_manifest.json` (which lists image paths) is tracked. The actual image files must be obtained through an approved distribution channel and extracted into `data/raw/extracted/`.
+
+### Setup Steps (PowerShell)
+
+1. Obtain the PlantVillage tomato leaf dataset images through the approved distribution channel. Do not download from public sources.
+2. Extract images into `data/raw/extracted/` preserving the class-folder structure:
+
+   ```
+   data/raw/extracted/
+     Bacterial_spot/
+     Early_blight/
+     Late_blight/
+     Leaf_Mold/
+     Septoria_leaf_spot/
+     healthy/
+   ```
+
+3. Place each image at the exact filepath listed in `ai_training/dataset/split_manifest.json` under `splits.test.files`.
+
+4. Verify the five fixed simulation images exist and are readable:
+
+   ```powershell
+   $files = @(
+     "data/raw/extracted\healthy\aa0058b5-2857-40fd-8b40-24d728574aec___RS_HL 0415.JPG",
+     "data/raw/extracted\Late_blight\a5f089d1-5a8e-4c1f-bcc2-c1154c28e824___GHLB2 Leaf 8926.JPG",
+     "data/raw/extracted\Leaf_Mold\4172a7c2-35dc-426f-9b59-c7b1908edc5a___Crnl_L.Mold 6710.JPG",
+     "data/raw/extracted\Bacterial_spot\6b68592a-aa06-4fac-ac47-b6d341e6f45e___UF.GRC_BS_Lab Leaf 0343.JPG",
+     "data/raw/extracted\Septoria_leaf_spot\32cd6444-8f41-47c5-9351-54eb8524abaf___Matt.S_CG 7524.JPG"
+   )
+   foreach ($f in $files) {
+     if (!(Test-Path $f)) { Write-Error "Missing: $f" }
+     else { Write-Host "OK: $f" }
+   }
+   ```
+
+**Licensing:** The dataset is CC BY-SA 3.0 ShareAlike. Attribution required: Hughes, Salathé, and Mohanty, PlantVillage Dataset, Digital Epidemiology Lab, EPHF. Internal use only — do not redistribute without separate legal review (D-07).
+
+### Level 1 vs. Level 2
+
+| Level | Purpose | Required Artifacts |
+|---|---|---|
+| Level 1 — Real inference & Phase 7 simulation | Run `python -m simulation.run` with real predictions | Model checkpoint + manifest + five test images + dependencies |
+| Level 2 — Full dataset preparation & training | Rebuild dataset splits, retrain model | Complete 9,350-image dataset + all preparation metadata |
+
+The five fixed test images are sufficient for Phase 7 simulation. The complete 9,350-image dataset is only required for Level 2 dataset preparation and retraining (which is not currently authorized — D-09 covers only the first training run).
+
+---
+
 
 ## 5. Running the Backend/API
 
@@ -73,13 +165,37 @@ The `/api/predict` endpoint accepts `POST` with `multipart/form-data` and file f
 
 ---
 
-## 6. Executing the Simulation
+## 6. Preflight Validation
 
-Run the simulation from the repository root:
+Before running the simulation, verify that all required external artifacts are present and valid:
+
+```powershell
+python tools/validate_setup.py
+```
+
+The validator checks:
+
+- **Python environment** — Python 3.11.x and required dependencies (Flask, TensorFlow, Pillow, NumPy). Each installed version is compared against `backend/requirements.txt`. Mismatches are reported (e.g., `flask 3.0.3 installed, 3.1.3 required`). Missing dependencies are reported separately from version mismatches.
+- **Model** — `models/best_model.keras`: existence, size (9,662,605 bytes), SHA-256 (`d5e4cca1b9f8fedce06e399c43aac658c40ed7df3d5ccda058053995bba5f86a`)
+- **Manifest** — `ai_training/dataset/split_manifest.json`: readability and test partition
+- **Images** — All five test-partition images: existence and decodability (via Pillow). Each path is resolved against the repository root; absolute paths, drive-qualified paths, and paths that escape the repository root are rejected.
+
+Exit code `0` means all real-inference prerequisites are satisfied. Exit code `1` means one or more checks failed — review the per-check output before running the simulation.
+
+Each check is reported individually with a `[PASS]` or `[FAIL]` prefix. The total number of checks equals the number of reported results.
+
+---
+
+
+## 7. Executing the Simulation
+
+Run the simulation from the repository root **only after** `python tools/validate_setup.py` passes:
 
 ```powershell
 python -m simulation.run
 ```
+
+**Prerequisites:** `models/best_model.keras` and the five test-partition images must be present (see Sections 3.1 and 4.1). Run `python tools/validate_setup.py` first to confirm.
 
 **What happens:**
 1. The `KerasProvider` loads `models/best_model.keras` (may take ~20 seconds on first run due to TensorFlow initialization)
@@ -175,6 +291,12 @@ Example output file: `simulation/results/phase7_20261227_013813_55d34a9f.json`
 | Timeout | API call exceeds time budget | No retry, recorded as failed, simulation continues |
 | Manifest corruption | `split_manifest.json` unreadable | Fatal — simulation enters `ERROR`, stops |
 | Persistence failure | Cannot write to `simulation/results/` | Fatal — transitions to `ERROR`, no `COMPLETED` |
+| Model missing | `models/best_model.keras` absent | Obtain via approved private channel, verify SHA-256 |
+| Model checksum mismatch | `models/best_model.keras` corrupt or wrong version | Re-obtain via approved private channel, verify SHA-256 |
+| Test image missing | Manifest-selected image file absent | Extract dataset image to the manifest path |
+| Manifest invalid | `split_manifest.json` malformed or missing test partition | Re-obtain manifest via approved channel |
+| Dependency missing | Flask, TensorFlow, Pillow, or NumPy not importable | Install via `backend\requirements.txt` and `requirements-dev.txt` |
+| Python version wrong | Not Python 3.11.x | Install Python 3.11.x |
 
 **Note:** Only HTTP 503 (provider unavailable) is retried, up to 3 retries after the initial attempt (4 total attempts). All other errors are not retried.
 

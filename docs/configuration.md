@@ -151,6 +151,6 @@ Approved Phase 1 documents define those settings for their owning later phases. 
 
 ## 9. Related Phase 2 Documentation
 
-- [Phase 2 — Backend Foundation](phase-2-backend-foundation.md)
+- [Phase 2 — Backend Foundation](docs/backend-foundation-architecture.md)
 - [Backend Installation and Setup — Phase 2](installation-and-setup.md)
 - [Running and Testing the Backend — Phase 2](running-and-testing.md)

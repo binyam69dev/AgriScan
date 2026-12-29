@@ -81,7 +81,7 @@ def process_upload(file_bytes: bytes) -> dict:
     try:
         image = Image.open(io.BytesIO(file_bytes))
     except Image.DecompressionBombError:
-        raise InvalidImageError()
+        raise FileTooLargeError()
     except Exception:
         raise InvalidImageError()
 
@@ -108,7 +108,7 @@ def process_upload(file_bytes: bytes) -> dict:
         tensor = preprocess_image(image)
     except Exception as exc:
         logger.warning("Preprocessing failed: %s", exc)
-        raise InvalidImageError()
+        raise PredictionServiceError(500, "INTERNAL_ERROR", "An unexpected internal error occurred.")
 
     # Run prediction through Phase 3 AI service
     try:
