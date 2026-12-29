@@ -1,175 +1,90 @@
-# Backend Installation and Setup — Phase 2
+# Installation and Setup
 
-This document provides the Windows PowerShell commands for installing the
-Phase 2 Flask backend runtime and its separate test dependency, running the
-Phase 2 tests, and starting the backend locally.
-
-## Requirements
+## Prerequisites
 
 - Windows 10/11
-- Python 3.11.x available as `py -3.11` or `python`
-- Commands are run from the repository root. This workspace root is:
+- Python 3.11.x
 
-  ```text
-  D:\PROJECTS\AgriScan
-  ```
+## Create a virtual environment
 
-  If you cloned the repository elsewhere, substitute your own repository root.
-
-## Navigate to the repository root
-
-```powershell
-Set-Location D:\PROJECTS\AgriScan
-```
-
-## Create an isolated environment
-
-Run these commands from the repository root:
+From the repository root:
 
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 ```
 
-## Activate the environment (optional)
+## Install dependencies
 
-To activate the virtual environment in the current PowerShell session:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Activation is optional: all commands in this document invoke
-`.\.venv\Scripts\python.exe` directly, so they work without activation as long
-as they are run from the repository root.
-
-## Install runtime dependencies
+Backend runtime dependencies:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 ```
 
-Runtime pins:
+Declared: `Flask==3.1.3`, `Werkzeug==3.1.9`.
 
-- `Flask==3.1.3`
-- `Werkzeug==3.1.9`
-
-These are the only backend runtime dependencies. TensorFlow, Keras, Pillow,
-NumPy, scikit-learn, and other AI/training dependencies are not part of the
-Phase 2 backend runtime.
-
-## Install test dependencies
-
-Test dependencies are kept separate from backend runtime dependencies. The
-development requirements file installs the runtime requirements plus the
-approved pytest version:
+AI service dependencies:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+.\.venv\Scripts\python.exe -m pip install -r ai_services\requirements.txt
 ```
 
-Test dependency pin:
+Declared: `NumPy==1.26.4`, `Pillow==10.4.0`, `tensorflow==2.15.1`.
 
-- `pytest==9.2.0`
+> Note: The backend imports Pillow directly for image decoding, but Pillow is declared in `ai_services/requirements.txt`, not in `backend/requirements.txt`. Install both manifests to ensure all runtime imports resolve.
 
-## Run Phase 2 tests
+## Prepare the model artifact (optional)
+
+The Keras provider requires a trained model artifact at `models/best_model.keras`. This file is not tracked in Git and must be provisioned separately:
+
+1. Obtain `models/best_model.keras` through the approved distribution channel.
+2. Verify the SHA-256 checksum: `d5e4cca1b9f8fedce06e399c43aac658c40ed7df3d5ccda058053995bba5f86a`
+3. Expected file size: 9,662,605 bytes
+
+Without the model artifact, the mock provider is used by default and no TensorFlow is required.
+
+## Configure the application
+
+Configuration is provided through environment variables. See [configuration.md](configuration.md) for the complete variable reference.
+
+Common examples:
+
+```powershell
+$env:PORT = "5055"
+.\.venv\Scripts\python.exe -m backend.main
+```
+
+Clear overrides:
+
+```powershell
+Remove-Item Env:HOST -ErrorAction SilentlyContinue
+Remove-Item Env:PORT -ErrorAction SilentlyContinue
+```
+
+## Start the application
 
 From the repository root:
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest backend\tests -q
-```
-
-To avoid creating Python bytecode or pytest cache files in the workspace, the
-verification commands used:
-
-```powershell
-.\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider backend\tests -q
-```
-
-Fresh Phase 2 verification evidence (2026-12-23): `50 passed` in the normal
-development environment, `50 passed` in the existing isolated environment with
-the exact approved pins, and `50 passed` in a newly created temporary clean
-Python 3.11.9 environment outside the repository after running the documented
-installation commands above. The clean environment reported Flask `3.1.3`,
-Werkzeug `3.1.9`, and pytest `9.2.0`; both documented startup modes were also
-verified before the temporary environment was removed. That is recorded
-verification evidence, not a guarantee for every environment.
-
-## Start the backend
-
-From the repository root, using module invocation:
 
 ```powershell
 .\.venv\Scripts\python.exe -m backend.main
 ```
 
-Alternative script launch from the repository root:
+The backend starts at `http://127.0.0.1:5000` by default with debug mode disabled.
 
-```powershell
-.\.venv\Scripts\python.exe backend\main.py
-```
+## Verify the installation
 
-Both methods support the documented startup path. The default configuration
-binds to `127.0.0.1:5000` with debug mode disabled. `HOST` and `PORT` may be set
-through environment variables for explicit local configuration; the default
-must remain `127.0.0.1` unless LAN exposure is explicitly reviewed and
-approved. Stop the backend with `Ctrl+C` in the terminal running it.
+1. Start the backend.
+2. Request `GET /api/health` and confirm the response is `{"status":"ok"}`.
+3. Submit a JPEG or PNG image to `POST /api/predict` and confirm a four-field prediction result is returned.
 
-See [running-and-testing.md](running-and-testing.md) for configuration
-overrides, stopping behavior, error cases, and acceptance checks.
+## Troubleshooting
 
-## Check the health endpoint
-
-In a second PowerShell window, with the backend running on the default port:
-
-```powershell
-Invoke-RestMethod http://127.0.0.1:5000/api/health
-```
-
-Expected HTTP contract:
-
-- Status: HTTP `200`
-- Exact JSON body: `{"status":"ok"}`
-
-PowerShell's `Invoke-RestMethod` parses the JSON into an object and displays:
-
-```text
-status
-------
-ok
-```
-
-If `PORT` was changed, use the configured port in the URL, for example
-`http://127.0.0.1:5055/api/health`.
-
-## Installation verification summary
-
-A completed installation can be checked by:
-
-1. Running the Phase 2 tests and observing a successful collection and pass
-   result in the installed test environment.
-2. Starting the backend with one of the two documented startup commands.
-3. Requesting `GET /api/health` and observing HTTP `200` with body
-   `{"status":"ok"}`.
-
-Fresh Phase 2 verification recorded `50 passed` in normal, isolated exact-pin,
-and clean-install environments and HTTP `200` with exact body `{"status":"ok"}`
-from both startup modes; see [running-and-testing.md](running-and-testing.md)
-for exact verification details.
-
-## Limitations and scope notes
-
-- The setup commands are Windows PowerShell examples for the approved Windows
-  10/11 target.
-- The repository path above is workspace-specific; use your clone's root.
-- Recorded test-pass counts depend on the repository state and installed
-  environment and are not a universal guarantee.
-- Phase 2 provides `/api/health` only. It does not provide `/api/predict`, image
-  upload, AI inference, dataset processing, training, or model loading.
-
-## Related Phase 2 Documentation
-
-- [Phase 2 — Backend Foundation](docs/backend-foundation-architecture.md)
-- [Backend Configuration — Phase 2](configuration.md)
-- [Running and Testing the Backend — Phase 2](running-and-testing.md)
+| Issue | Cause | Resolution |
+|-------|-------|------------|
+| `ConfigurationError` for `HOST` or `PORT` | Invalid or empty environment variable | Clear with `Remove-Item Env:HOST` / `Remove-Item Env:PORT` or set a valid value |
+| Connection refused on health request | Backend not running or wrong port | Confirm the backend is running and the URL host/port match the configured values |
+| Port already in use | Another process is listening on the configured port | Choose another port with `$env:PORT` |
+| `ModuleNotFoundError` for `flask` | Runtime dependencies not installed | Install `backend\requirements.txt` into the virtual environment |
+| `ModuleNotFoundError` for `PIL` | Pillow not installed | Install `ai_services\requirements.txt` (Pillow is declared there) |
+| `ProviderUnavailableError` → HTTP 503 | Keras provider selected but model artifact missing | Provide `models/best_model.keras` or use the default mock provider |
