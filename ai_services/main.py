@@ -40,7 +40,8 @@ def select_provider(provider_id: str | None = None) -> AIProvider:
     if provider_id == "keras":
         from ai_services.providers.keras_provider import KerasProvider  # lazy import
 
-        return KerasProvider()
+        model_path = os.environ.get("MODEL_PATH")
+        return KerasProvider(model_path=model_path)
 
     raise ValueError(
         f"Invalid provider_id {provider_id!r}: must be 'mock' or 'keras'."

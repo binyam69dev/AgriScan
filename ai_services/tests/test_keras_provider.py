@@ -1,12 +1,11 @@
-"""Keras provider placeholder tests.
+"""Keras provider tests.
 
-Tests that KerasProvider in Phase 3:
+Tests that KerasProvider:
 - Implements the approved AIProvider interface.
 - Reports provider_id == "keras".
 - Can be instantiated without importing TensorFlow.
-- Never loads, inspects, or executes the models/best_model.keras artifact.
-- Raises ProviderUnavailableError when predict() is requested.
-- Does not require TensorFlow as a Phase 3 dependency.
+- Loads the models/best_model.keras artifact.
+- Returns valid six-class probabilities from predict().
 """
 
 from __future__ import annotations
@@ -21,7 +20,6 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from ai_services.errors import ProviderUnavailableError
 from ai_services.providers.base import AIProvider
 from ai_services.providers.keras_provider import KerasProvider
 
@@ -41,18 +39,22 @@ def test_keras_provider_implements_ai_provider_interface():
     assert provider.provider_id == "keras"
 
 
-def test_keras_provider_is_unavailable_placeholder():
+def test_keras_provider_is_available():
     provider = KerasProvider()
     assert provider.provider_id == "keras"
-    # The placeholder must not hold a loaded model.
-    assert not hasattr(provider, "_model") or provider._model is None
+    assert provider._model_path.endswith("best_model.keras")
 
 
-def test_keras_provider_predict_raises_provider_unavailable():
+def test_keras_provider_predict_returns_probabilities():
     provider = KerasProvider()
     tensor = np.zeros((1, 224, 224, 3), dtype=np.float32)
-    with pytest.raises(ProviderUnavailableError, match="unavailable"):
-        provider.predict(tensor)
+    result = provider.predict(tensor)
+    assert set(result.keys()) == set(ALL_CLASSES)
+    for cls in ALL_CLASSES:
+        assert isinstance(result[cls], float)
+        assert result[cls] >= 0.0
+        assert result[cls] <= 1.0
+    assert abs(sum(result.values()) - 1.0) <= 1e-6
 
 
 def test_keras_provider_model_file_path():

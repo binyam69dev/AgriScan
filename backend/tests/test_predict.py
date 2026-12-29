@@ -257,8 +257,8 @@ def test_preprocessing_error_maps_to_500_internal_error(client):
         assert "Traceback" not in body
 
 
-def test_provider_unavailable(client):
-    """Keras provider returns 503 PROVIDER_UNAVAILABLE in Phase 3."""
+def test_keras_provider_available(client):
+    """Keras provider returns 200 for real inference."""
     import os
 
     os.environ["AGRISCAN_PROVIDER"] = "keras"
@@ -267,10 +267,12 @@ def test_provider_unavailable(client):
         data = {"image": (io.BytesIO(img_bytes), "test.jpg")}
         response = client.post("/api/predict", data=data, content_type="multipart/form-data")
 
-        assert response.status_code == 503
+        assert response.status_code == 200
         data = response.get_json()
-        assert data["error"]["code"] == "PROVIDER_UNAVAILABLE"
-        assert data["error"]["message"] == "AI provider is unavailable."
+        assert set(data.keys()) == {"label", "confidence", "provider", "is_uncertain"}
+        assert data["label"] in ("healthy", "diseased", "unknown")
+        assert data["provider"] == "keras"
+        assert isinstance(data["is_uncertain"], bool)
     finally:
         os.environ.pop("AGRISCAN_PROVIDER", None)
 

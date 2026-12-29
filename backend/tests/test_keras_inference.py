@@ -55,7 +55,7 @@ def app():
     from backend.app.routes.predict import predict_bp
 
     app = create_app()
-    app.register_blueprint(predict_bp)
+    assert predict_bp.name in app.blueprints, "predict_bp must be registered by create_app()"
     return app
 
 
@@ -64,8 +64,8 @@ def client(app):
     return app.test_client()
 
 
-def test_keras_provider_is_unavailable_in_phase3(client):
-    """Keras provider is unavailable in Phase 3; real inference deferred to Phase 7."""
+def test_keras_provider_is_available_in_phase7(client):
+    """Keras provider is available in Phase 7; real inference returns 200."""
     import os
 
     os.environ["AGRISCAN_PROVIDER"] = "keras"
@@ -74,16 +74,18 @@ def test_keras_provider_is_unavailable_in_phase3(client):
         data = {"image": (io.BytesIO(img_bytes), "test.jpg")}
         response = client.post("/api/predict", data=data, content_type="multipart/form-data")
 
-        assert response.status_code == 503
+        assert response.status_code == 200
         data = response.get_json()
-        assert data["error"]["code"] == "PROVIDER_UNAVAILABLE"
-        assert data["error"]["message"] == "AI provider is unavailable."
+        assert set(data.keys()) == {"label", "confidence", "provider", "is_uncertain"}
+        assert data["label"] in ("healthy", "diseased", "unknown")
+        assert data["provider"] == "keras"
+        assert isinstance(data["is_uncertain"], bool)
     finally:
         os.environ.pop("AGRISCAN_PROVIDER", None)
 
 
-def test_keras_provider_unavailable_returns_503(client):
-    """Keras provider unavailability maps to HTTP 503 PROVIDER_UNAVAILABLE."""
+def test_keras_provider_returns_200(client):
+    """Keras provider returns HTTP 200 for valid image inference."""
     import os
 
     os.environ["AGRISCAN_PROVIDER"] = "keras"
@@ -92,15 +94,15 @@ def test_keras_provider_unavailable_returns_503(client):
         data = {"image": (io.BytesIO(img_bytes), "test.jpg")}
         response = client.post("/api/predict", data=data, content_type="multipart/form-data")
 
-        assert response.status_code == 503
+        assert response.status_code == 200
         result = response.get_json()
-        assert result["error"]["code"] == "PROVIDER_UNAVAILABLE"
+        assert result["provider"] == "keras"
     finally:
         os.environ.pop("AGRISCAN_PROVIDER", None)
 
 
-def test_keras_provider_unavailable_d2_rule(client):
-    """Keras provider unavailability is not a D2 decision; it returns 503."""
+def test_keras_provider_d2_rule(client):
+    """Keras provider applies D2 decision rule for real inference."""
     import os
 
     os.environ["AGRISCAN_PROVIDER"] = "keras"
@@ -109,15 +111,17 @@ def test_keras_provider_unavailable_d2_rule(client):
         data = {"image": (io.BytesIO(img_bytes), "test.jpg")}
         response = client.post("/api/predict", data=data, content_type="multipart/form-data")
 
-        assert response.status_code == 503
+        assert response.status_code == 200
         result = response.get_json()
-        assert result["error"]["code"] == "PROVIDER_UNAVAILABLE"
+        assert result["label"] in ("healthy", "diseased", "unknown")
+        assert 0.0 <= result["confidence"] <= 1.0
+        assert isinstance(result["is_uncertain"], bool)
     finally:
         os.environ.pop("AGRISCAN_PROVIDER", None)
 
 
-def test_keras_provider_unavailable_no_storage(client):
-    """No image is stored when the Keras provider is unavailable."""
+def test_keras_provider_no_storage(client):
+    """No image is stored when using Keras provider."""
     import os
     import tempfile
 
@@ -130,7 +134,7 @@ def test_keras_provider_unavailable_no_storage(client):
         data = {"image": (io.BytesIO(img_bytes), "test.jpg")}
         response = client.post("/api/predict", data=data, content_type="multipart/form-data")
 
-        assert response.status_code == 503
+        assert response.status_code == 200
 
         files_after = set(os.listdir(temp_dir))
         new_files = files_after - files_before

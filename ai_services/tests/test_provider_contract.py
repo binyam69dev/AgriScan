@@ -16,7 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from ai_services.errors import InvalidProviderOutputError, ProviderUnavailableError
+from ai_services.errors import InvalidProviderOutputError
 from ai_services.models import validate_probabilities
 from ai_services.providers.base import AIProvider
 from ai_services.providers.keras_provider import KerasProvider
@@ -55,12 +55,12 @@ def test_mock_provider_returns_six_class_probabilities():
     assert abs(sum(result.values()) - 1.0) <= 1e-6
 
 
-def test_keras_provider_is_unavailable_placeholder():
+def test_keras_provider_is_available():
     provider = KerasProvider()
     assert provider.provider_id == "keras"
     tensor = np.zeros((1, 224, 224, 3), dtype=np.float32)
-    with pytest.raises(ProviderUnavailableError, match="unavailable"):
-        provider.predict(tensor)
+    result = provider.predict(tensor)
+    assert set(result.keys()) == set(ALL_CLASSES)
 
 
 def test_validate_probabilities_accepts_valid_distribution():
