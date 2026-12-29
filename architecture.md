@@ -1,25 +1,68 @@
-
 # AgriScan — System Architecture
 
 ## 1. Purpose
 
-This document defines AgriScan's approved target software architecture, module responsibilities, dependency boundaries, and incremental implementation structure.
+AgriScan is a tomato leaf disease classification software system. It accepts an image of a tomato leaf and returns one of three labels — `healthy`, `diseased`, or `unknown` — together with a confidence value.
 
-The architecture separates backend request handling, AI inference, model training, dataset management, software simulation, and testing.
+The project aims to:
 
-The approved target structure is the source of truth. Individual phases create only the files and modules required for their authorized implementation. All folders and files do not need to exist during Phase 1.
+- Accept a tomato leaf image and return `healthy`, `diseased`, or `unknown`, with a confidence value.
+- Provide prediction functionality through a Flask HTTP API with replaceable mock and real AI providers.
+- Keep AI services independent of the Flask backend.
+- Make dataset preparation, model training, evaluation, and artifact verification reproducible.
+- Demonstrate camera submission, prediction processing, and robot decision workflows through software simulation without requiring physical hardware.
+- Preserve approved interfaces, phase boundaries, and architecture throughout incremental development.
 
-## 2. Approved Target Folder Structure
+## 2. Scope
 
-```text
+**In scope for Phases 1–7:**
+
+- Requirements, architecture, and technical documentation
+- Flask backend and HTTP API
+- Independent AI services and provider interfaces
+- Image validation, decoding, and preprocessing
+- Dataset verification and preparation
+- Model training and evaluation
+- Model artifact export and verification
+- Software simulation of camera and robot workflows
+- Unit, integration, API, and regression testing
+- Security, reliability, and reproducibility checks
+
+**Out of scope for Phases 1–7:**
+
+- Arduino firmware and physical robot controller implementation
+- Physical robot assembly, wiring, and electrical integration
+- Real actuator control and field deployment
+- Hardware validation using a completed robot
+
+The Flutter mobile application is a separate software workstream and is not part of Phases 1–7. Physical robot availability is not a blocker for backend, AI service, dataset, training, or simulation development.
+
+## 3. Initial Model Coverage
+
+The initial AI model is designed for **tomato leaf images only**. The six canonical classes are:
+
+1. `Bacterial_spot`
+2. `Early_blight`
+3. `Late_blight`
+4. `Leaf_Mold`
+5. `Septoria_leaf_spot`
+6. `healthy`
+
+The model is not a general plant disease detector. It must not be assumed to recognize all tomato diseases, other plant species, or every possible cause of leaf damage. Images outside the supported scope may produce incorrect or overconfident predictions.
+
+## 4. Approved Target Folder Structure
+
+```
 AgriScan/
 │
 ├── backend/                         # Flask HTTP backend and request coordination
 │   ├── app/
-│   │   ├── routes/                  # HTTP endpoint handlers
+│   │   ├── routes/
 │   │   │   ├── health.py            # GET /api/health; independent backend health check
-│   │   │   └── predict.py            # POST /api/predict; prediction request endpoint (Phase 4)
+│   │   │   └── predict.py           # POST /api/predict; prediction request endpoint (Phase 4)
 │   │   ├── services/                # Backend business logic and prediction coordination
+│   │   │   ├── prediction.py        # Phase 4: prediction coordination service
+│   │   │   └── __init__.py          # Phase 2: package marker only
 │   │   ├── config.py                # Backend configuration and environment settings
 │   │   └── __init__.py              # Flask application package and application factory
 │   ├── tests/                       # Backend unit, configuration, and API tests
@@ -43,9 +86,13 @@ AgriScan/
 │   └── main.py                      # AI training pipeline entry point
 │
 ├── simulation/                      # Hardware-free software simulation
-│   ├── camera_simulator.py           # Simulates image capture and camera submission
-│   ├── robot_simulator.py            # Simulates robot decision-making workflows
-│   └── main.py                      # Simulation entry point and orchestration
+│   ├── camera/
+│   ├── robot/
+│   ├── navigation/
+│   ├── controller.py
+│   ├── results.py
+│   ├── run.py
+│   └── tests/
 │
 ├── data/                            # Dataset storage; image data excluded from Git as appropriate
 │   ├── raw/                         # Original downloaded dataset images
@@ -59,50 +106,52 @@ AgriScan/
 │
 ├── .gitignore                       # Excludes datasets, artifacts, environments, secrets, and runtime files
 │
-└── README.md                        # Project overview, setup, execution, and development guidance
+├── README.md                        # Project overview, setup, execution, and development guidance
+│
+├── api-reference.md                 # HTTP API contract and prediction response format
+│
+├── development-roadmap.md           # Phase plan and approval gates (protected)
+│
+├── github-and-data-management.md    # Git workflow, artifact management, provenance, limitations
+│
+└── technology-stack.md              # Technology versions and dependency policy
 ```
 
-## 3. Component Responsibilities
+## 5. Component Responsibilities
 
-### 3.1 Backend
+### 5.1 Backend
 
 Location: `backend/`
-
-The backend provides the Flask HTTP interface and coordinates incoming requests.
 
 Responsibilities:
 
 - Initialize and configure the Flask application.
 - Register HTTP routes and centralized error handlers.
-- Provide the independent health endpoint.
-- Receive and coordinate prediction requests when implemented in Phase 4.
+- Provide the independent health endpoint (`GET /api/health`).
+- Receive and coordinate prediction requests (`POST /api/predict`).
 - Coordinate prediction processing through the AI service interface.
 - Return the established API response and error contracts.
 - Manage backend logging and application configuration.
 
 The backend must not implement AI model training or own AI inference logic.
 
-### 3.2 Backend Routes
+### 5.2 Backend Routes
 
 Location: `backend/app/routes/`
 
-**health.py**
-
-- Implements `GET /api/health`.
+**health.py** — `GET /api/health`
 - Returns HTTP 200 with the exact JSON response `{"status":"ok"}`.
 - Remains independent of AI providers, model artifacts, TensorFlow, preprocessing, confidence thresholds, and prediction functionality.
 - Belongs to Phase 2.
 
-**predict.py**
-
-- Implements `POST /api/predict`.
+**predict.py** — `POST /api/predict`
 - Accepts prediction requests through the approved multipart image contract.
 - Coordinates image reception, validation, preprocessing, and AI prediction through the approved interfaces.
 - Returns the established prediction result and error contracts.
 - Belongs to Phase 4.
 - Must not introduce AI dependencies into the Phase 2 health endpoint.
 
-### 3.3 Backend Services
+### 5.3 Backend Services
 
 Location: `backend/app/services/`
 
@@ -115,7 +164,7 @@ Responsibilities:
 
 Backend services may depend on the AI service interface when prediction functionality is implemented, but AI services must never depend on backend modules.
 
-### 3.4 AI Services
+### 5.4 AI Services
 
 Location: `ai_services/`
 
@@ -123,7 +172,7 @@ Responsibilities:
 
 - Provide independent image preprocessing and prediction functionality.
 - Define and maintain the AI provider interface and prediction result contract.
-- Apply the approved confidence and uncertainty decision rule.
+- Apply the approved confidence and uncertainty decision rule (D2).
 - Support deterministic mock predictions.
 - Support real model inference through the Keras provider.
 - Report provider unavailability through the approved mechanism.
@@ -131,147 +180,91 @@ Responsibilities:
 
 AI services must never import or depend on Flask or backend application modules.
 
-### 3.5 AI Providers
+### 5.5 AI Providers
 
 Location: `ai_services/providers/`
 
-**mock_provider.py**
+**mock_provider.py** — `provider_id == "mock"`
+- Provides deterministic predictions for development and testing without a trained model artifact.
+- Returns `healthy` probability of `MOCK_P_HEALTHY` (0.95 default); remaining probability distributed equally across the five disease classes.
 
-- Provides deterministic predictions for development and testing.
-- Allows backend and simulation development without a trained model artifact.
-- Must conform to the approved provider interface and prediction result contract.
-
-**keras_provider.py**
-
-- Loads and executes the approved trained model.
-- Validates model artifact availability and compatibility.
-- Performs real inference when the approved artifact is available.
-- Applies model-specific input rescaling internally when required by the approved model design.
+**keras_provider.py** — `provider_id == "keras"`
+- Loads and executes the approved trained model (`models/best_model.keras`) when available.
+- Performs real six-class inference when the artifact is available.
 - Produces the approved six-class probability output.
-- Preserves the established provider result contract.
-- Must conform to the same provider interface as the mock provider.
+- Provider unavailability is raised when the model artifact is missing or invalid.
 
-The six-class model output must be aggregated according to the approved binary API decision rule:
-
-- `p_healthy` is the healthy-class probability.
-- `p_diseased` is the sum of the five disease-class probabilities.
-- Confidence is `max(p_healthy, p_diseased)`.
-- Confidence below `0.80` returns `unknown`.
-- Confidence at least `0.80` with `p_healthy` at least `0.50` returns `healthy`.
-- Confidence at least `0.80` with `p_healthy` below `0.50` returns `diseased`.
-
-The six-class model output must not be confused with the binary API prediction result.
-
-### 3.6 AI Preprocessing
+### 5.6 AI Preprocessing
 
 Location: `ai_services/preprocessing/`
 
 Responsibilities:
 
-- Provide the shared image preprocessing foundation.
-- Define the approved image transformation behavior for inference and training.
-- Support RGB conversion, resizing to 224×224, and normalization.
-- Produce the approved float32 model input with shape `(1, 224, 224, 3)` and values in `[0,1]`.
+- RGB conversion, resize to 224×224 using bilinear interpolation without cropping.
+- Convert to `float32`, normalize by dividing by `255.0` (values in `[0,1]`).
+- Add batch dimension → shape `(1, 224, 224, 3)`.
 - Maintain consistent preprocessing behavior between training and inference.
 - Avoid permanent storage of prediction uploads.
 
-**Phase ownership:**
+MobileNetV2-specific rescaling from `[0,1]` to `[-1,1]` belongs inside the Keras model/provider, not shared preprocessing.
 
-- Phase 3 establishes the independent AI service and preprocessing foundations and contracts without implementing the prediction API's actual upload workflow.
-- Phase 4 implements actual image reception, upload validation, decoding, and integration of preprocessing into the prediction API.
-- Phase 7 verifies compatibility between real model inference and the established preprocessing contract.
-
-Actual prediction API image reception and upload validation belong to Phase 4.
-
-The shared preprocessing contract remains `[0,1]`. MobileNetV2 rescaling from `[0,1]` to `[-1,1]` belongs inside the Keras model/provider, not shared preprocessing.
-
-### 3.7 AI Training
+### 5.7 AI Training
 
 Location: `ai_training/`
 
 Responsibilities:
 
-- Prepare and verify the approved dataset.
+- Prepare and verify the approved dataset (Phase 5).
 - Record dataset source, revision, licensing, hashes, and preparation metadata.
 - Detect corrupt images, exact duplicates, and near-duplicates.
-- Create group-based training, validation, and test splits.
-- Train the approved six-class model architecture and class mapping.
-- Evaluate the model and record measured results.
+- Create group-based training, validation, and test splits (70/15/15).
+- Train the approved six-class MobileNetV2 model (Phase 6).
+- Evaluate the model and record measured results (Phase 6).
 - Export model artifacts and required metadata.
 
 Dataset preparation belongs to Phase 5. Model training and evaluation belong to Phase 6.
 
-### 3.8 Dataset Storage
+### 5.8 Dataset Storage
 
 Location: `data/`
 
-**raw/**
+- `raw/` — Stores original dataset images locally. Must not be committed to Git or redistributed without appropriate licensing and approval.
+- `processed/` — Stores prepared dataset images used by the training and evaluation pipeline. Must remain traceable to source images and dataset manifests.
 
-- Stores original dataset images locally.
-- Must not be committed to Git or redistributed without appropriate licensing and approval.
-
-**processed/**
-
-- Stores prepared dataset images used by the training and evaluation pipeline.
-- Must remain traceable to source images and dataset manifests.
-- Must not be committed to Git or redistributed without appropriate approval.
-
-### 3.9 Model Artifacts
+### 5.9 Model Artifacts
 
 Location: `models/`
-
-Responsibilities:
 
 - Store exported trained model artifacts intended for approved inference integration.
 - Preserve required model metadata and checksums.
 - Support model artifact verification and loading by the Keras provider.
 - Keep trained model artifacts separate from training source code and dataset images.
 
-Model acceptance and production use require the approved evaluation criteria and explicit acceptance.
+Model acceptance and production use require approved evaluation criteria and explicit acceptance.
 
-### 3.10 Simulation
+### 5.10 Simulation
 
 Location: `simulation/`
 
-**camera_simulator.py**
+Software-only digital simulation that exercises the prediction endpoint through `POST /api/predict` using Flask's test client. No physical robot hardware, actuator commands, or real-world camera integration.
 
-- Simulates camera image capture and multipart image submission.
-- Supports testing without physical camera hardware.
+- Camera: loads images from the accepted test-partition manifest.
+- Navigation: five fixed virtual inspection locations.
+- Robot: virtual state machine governing the inspection lifecycle.
+- Controller: drives one inspection cycle per location (camera → API → record).
+- Results: persists run-level and per-inspection results as JSON.
 
-**robot_simulator.py**
+### 5.11 Testing
 
-- Simulates robot decision-making based on prediction results.
-- Demonstrates software workflow and future hardware integration boundaries.
-- Must not issue real actuator commands.
-
-**main.py**
-
-- Starts and coordinates simulation components.
-
-Simulation supports Phase 7 and must remain usable without a physical robot.
-
-### 3.11 Testing
-
-**backend/tests/**
-
-- Backend application, configuration, health, error handling, and API tests.
-
-**ai_services/tests/**
-
-- AI service contracts, preprocessing, confidence logic, provider selection, and provider tests.
-
-**tests/**
-
-- Cross-component integration, end-to-end, and regression tests.
-- Verifies that integration preserves approved earlier contracts and module ownership.
+- `backend/tests/` — Backend application, configuration, health, error handling, and API tests.
+- `ai_services/tests/` — AI service contracts, preprocessing, confidence logic, provider selection, and provider tests.
+- `tests/` — Cross-component integration, end-to-end, and regression tests.
 
 Testing must distinguish implemented behavior from planned functionality and simulated outcomes.
 
-## 4. Dependency Boundaries
+## 6. Dependency Boundaries
 
-The approved dependency direction is:
-
-```text
+```
 API Client
     |
     v
@@ -292,7 +285,7 @@ Model Artifact
 
 Training and dataset preparation are separate development workflows:
 
-```text
+```
 Dataset Source
     |
     v
@@ -313,7 +306,7 @@ Keras AI Provider
 
 Simulation uses the established software interfaces:
 
-```text
+```
 Camera Simulator
     |
     v
@@ -339,25 +332,21 @@ Robot Simulator
 9. Simulation must use approved software interfaces and must not control real hardware.
 10. Cross-component tests may exercise multiple components but must not redefine their ownership.
 
-## 5. Phase-Based Implementation Alignment
+## 7. Phase-Based Implementation Alignment
 
-| Phase   | Main Responsibility                                                                                                                                    | Architecture Location                                                                        |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| Phase 1 | Requirements, design, architecture, and documentation only                                                                                             | `docs/`, root Markdown documentation                                                       |
-| Phase 2 | Flask foundation, configuration, health endpoint, centralized errors, logging, and backend tests                                                       | `backend/`                                                                                 |
-| Phase 3 | Independent AI service contracts, confidence logic, provider selection, mock provider, preprocessing foundations, and provider-unavailability handling | `ai_services/`                                                                             |
-| Phase 4 | Prediction API, actual image reception, upload validation, decoding, preprocessing integration, and prediction coordination                            | `backend/app/routes/predict.py`, `backend/app/services/`, `ai_services/preprocessing/` |
-| Phase 5 | Dataset preparation, verification, duplicate detection, manifests, and group-based splitting                                                           | `ai_training/dataset/`, `data/`                                                          |
-| Phase 6 | Six-class model training, evaluation, and artifact export                                                                                              | `ai_training/training/`, `ai_training/evaluation/`, `models/`                          |
-| Phase 7 | Approved real-model integration, six-class-to-binary API decision integration, end-to-end testing, and software simulation                             | `ai_services/providers/keras_provider.py`, `backend/`, `simulation/`, `tests/`       |
+| Phase | Main Responsibility | Architecture Location |
+|-------|---------------------|----------------------|
+| Phase 1 | Requirements, design, architecture, and documentation only | `docs/`, root Markdown documentation |
+| Phase 2 | Flask foundation, configuration, health endpoint, centralized errors, logging, and backend tests | `backend/` |
+| Phase 3 | Independent AI service contracts, confidence logic, provider selection, mock provider, preprocessing foundations, and provider-unavailability handling | `ai_services/` |
+| Phase 4 | Prediction API, actual image reception, upload validation, decoding, preprocessing integration, and prediction coordination | `backend/app/routes/predict.py`, `backend/app/services/`, `ai_services/preprocessing/` |
+| Phase 5 | Dataset preparation, verification, duplicate detection, manifests, and group-based splitting | `ai_training/dataset/`, `data/` |
+| Phase 6 | Six-class model training, evaluation, and artifact export | `ai_training/training/`, `ai_training/evaluation/`, `models/` |
+| Phase 7 | Approved real-model integration, six-class-to-binary API decision integration, end-to-end testing, and software simulation | `ai_services/providers/keras_provider.py`, `backend/`, `simulation/`, `tests/` |
 
-A phase may create only the files and functionality authorized for that phase.
+A phase may create only the files and functionality authorized for that phase. The target architecture does not imply that all folders or files must exist during Phase 1 or Phase 2. No phase may begin without explicit user approval.
 
-The target architecture does not imply that all folders or files must exist during Phase 1 or Phase 2.
-
-No phase may begin without explicit user approval.
-
-## 6. Configuration and Runtime Boundaries
+## 8. Configuration and Runtime Boundaries
 
 - Backend runtime dependencies must remain separate from AI training dependencies.
 - TensorFlow must not be a Phase 2 backend dependency.
@@ -367,7 +356,7 @@ No phase may begin without explicit user approval.
 - Development and testing dependencies must not be treated as mandatory production runtime configuration.
 - Mock-based development must remain supported without a trained model artifact.
 
-## 7. Architecture Acceptance Rules
+## 9. Architecture Acceptance Rules
 
 - The approved target folder structure must remain unchanged unless the owner explicitly approves an architecture change.
 - Module ownership and dependency boundaries must be preserved across all phases.
@@ -377,18 +366,85 @@ No phase may begin without explicit user approval.
 - Model production acceptance requires approved criteria, evaluation evidence, and explicit approval.
 - Phase completion does not automatically authorize the next phase.
 
-## 8. Architecture Status
+## 10. Architecture Status
 
 **Target architecture: Owner-approved.**
 
 This document records the approved target architecture and responsibilities. Implementation is incremental and must follow the authorized phase roadmap.
 
-Phase 1 design and Phase 2 are approved. Phase 2 implements only the approved backend foundation subset under `backend/`:
+## 11. Approved Design Decisions (D1–D7)
 
-- `backend/app/__init__.py` — Flask application factory, configuration integration, logging, health blueprint registration, and 404/405/500 JSON error handlers.
-- `backend/app/config.py` — Phase 2 `HOST`/`PORT` defaults, loading, and validation.
-- `backend/app/routes/health.py` — `GET /api/health`.
-- `backend/app/routes/__init__.py` and `backend/app/services/__init__.py` — package markers only.
-- `backend/main.py`, `backend/requirements.txt`, `backend/requirements-dev.txt`, and `backend/tests/`.
+| ID | Decision | Approved Direction / Status |
+|----|----------|-----------------------------|
+| D1 | Pillow runtime version | Pillow 10.4.0 remains the baseline. Pillow 13.0.0 is proposed, subject to compatibility verification and approval. |
+| D2 | Confidence and uncertainty rule | `p_diseased` is the sum of the five disease-class probabilities. `confidence = max(p_healthy, p_diseased)`. Confidence below 0.80 returns `unknown`. Confidence at least 0.80 and `p_healthy` at least 0.50 returns `healthy`; otherwise `diseased`. Both boundaries must be tested. |
+| D3 | Model input range | Shared preprocessing produces float32 values in `[0,1]`. MobileNetV2 rescaling to `[-1,1]` is performed inside the Keras provider/model. |
+| D4 | Model acceptance criteria | Phase 6 evaluation targets are six-class macro F1 ≥ 0.90, diseased-to-healthy error ≤ 2%, healthy-to-healthy accuracy ≥ 90%, and unknown rate ≤ 10%. These are evaluation targets, not guaranteed field-performance results. Production acceptance requires evaluation evidence and explicit approval. |
+| D5 | Upload limit, retries, and timeout | Upload limit is 5 MB. Eligible transient HTTP client failures may be retried up to twice. Request timeout is 5 seconds. Permanent client errors such as 400, 413, and 415 must not be retried. Actual upload validation belongs to Phase 4 and is performed by the backend. |
+| D6 | LAN access and security | Default bind address is `127.0.0.1`. LAN access is opt-in. Authentication and network security must be reviewed before ESP32-CAM integration. |
+| D7 | Development dependencies | `requests` is for simulation/client use and `ruff` is for linting. Both are development dependencies, not production environment configuration requirements. |
 
-All other target modules and folders remain planned for Phases 3–7. No AI service, prediction endpoint, dataset, training, model, simulation, or Flutter implementation exists in Phase 2. No architecture redesign or phase advancement is authorized by this document alone.
+## 12. Technology Stack
+
+| Component | Baseline Version | Ownership / Rationale |
+|-----------|-----------------|----------------------|
+| Python | `3.11.x` | Common backend, AI service, training, and simulation runtime baseline |
+| Flask | `3.1.3` | Lightweight HTTP backend foundation |
+| Werkzeug | `3.1.9` | Backend WSGI/runtime dependency |
+| Pillow | `10.4.0` | Image processing; upgrade subject to D1 compatibility verification and approval |
+| NumPy | `1.26.4` | AI preprocessing and training array handling |
+| TensorFlow / Keras | `2.15.1` | Isolated training and real-model inference provider |
+| pytest | `9.2.0` | Development and testing |
+
+Exact versions are a development baseline. Changes require a stated need, compatibility review, testing, and approval.
+
+## 13. Configuration Baseline
+
+| Variable | Default | Ownership / Phase |
+|----------|---------|-------------------|
+| `AGRISCAN_PROVIDER` | `mock` | AI provider selection; Phase 3 |
+| `IMAGE_WIDTH` | `224` | AI preprocessing; Phase 3 foundation, Phase 4 integration |
+| `IMAGE_HEIGHT` | `224` | AI preprocessing; Phase 3 foundation, Phase 4 integration |
+| `CONFIDENCE_THRESHOLD` | `0.80` | AI confidence rule; Phase 3 |
+| `MOCK_P_HEALTHY` | `0.95` | Mock provider configuration; Phase 3 |
+| `MODEL_PATH` | `models/best_model.keras` | Real model provider; Phase 7 |
+| `HOST` | `127.0.0.1` | Backend configuration; Phase 2 |
+| `PORT` | `5000` | Backend configuration; Phase 2 |
+
+Configuration values must be validated by their owning module. Invalid values must prevent the relevant application or service from starting with a clear error message. Phase 2 must validate only the configuration required by the backend foundation. AI, upload, and real-model settings must not become Phase 2 startup requirements.
+
+Environment variables provide runtime configuration.
+
+## 14. Security, Privacy, Data Management, and Licensing Constraints
+
+### Dataset Licensing
+
+- Approved dataset source: PlantVillage tomato leaf images from `mohanty/PlantVillage` at approved revision `9e97599868962bd0079b8db4b7f1efa9185fa1e7`.
+- Initial scope: six tomato classes; excluded classes (`Target_Spot`, `Tomato_Yellow_Leaf_Curl_Virus`, `Tomato_mosaic_virus`, `Spider_mites`) must not be treated as supported diagnoses.
+- Phase 5 verifies existence, decoding, class membership, counts, hashes, exact duplicates, near-duplicates, leaf-group construction, and group-based 70/15/15 splits with no group or hash crossing splits.
+- Phase 5 must produce manifests, exclusion reports, and leakage verification evidence using actual prepared data.
+- **Licensing remains unresolved; raw/processed images and trained model weights must not be publicly redistributed without appropriate approval.**
+
+### Data Management
+
+- Dataset preparation belongs to Phase 5. Model training and evaluation belong to Phase 6. Real-model integration belongs to Phase 7.
+- Phase 6 trains the approved six-class MobileNetV2 model, evaluates it on validation and untouched test data, records measured metrics, and exports the model artifact, mappings, metadata, and SHA-256 checksum.
+- Phase 1 records dataset/model strategy only; no dataset processing, training, or artifacts are produced in Phase 1.
+- Model artifacts must remain separate from dataset storage and source code.
+
+### Security
+
+- Authentication is outside the Phase 2 API scope.
+- LAN access is opt-in and requires security review before network or hardware exposure.
+- The approved backend default bind address is `127.0.0.1`. LAN access is opt-in and requires security review; unauthenticated LAN exposure is not enabled by default.
+- Security findings must be supported by authoritative evidence before being treated as confirmed.
+
+## 15. Limitations
+
+- The model is a research baseline trained on PlantVillage tomato leaf data; it does not establish real-world outdoor performance.
+- The API does not identify specific disease subtypes; it reports `healthy`, `diseased`, or `unknown` only.
+- Softmax confidence is not a guarantee of correctness.
+- Out-of-scope or non-leaf images may receive incorrect predictions.
+- Test-set performance does not guarantee field performance.
+- Licensing and redistribution remain subject to review and approval.
+- No physical robot, camera hardware, ESP32-CAM, actuator integration, Flutter/mobile application, or field diagnosis is in the current scope.
