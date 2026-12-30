@@ -17,7 +17,7 @@ The AI service reads the following settings from environment variables:
 
 | Variable | Default | Accepted values |
 |----------|---------|-----------------|
-| `AGRISCAN_PROVIDER` | `mock` | `mock` or `keras` |
+| `AGRISCAN_PROVIDER` | `keras` | `mock` or `keras` |
 | `IMAGE_WIDTH` | `224` | Positive integer |
 | `IMAGE_HEIGHT` | `224` | Positive integer |
 | `CONFIDENCE_THRESHOLD` | `0.80` | Number between 0.5 and 1.0 |
@@ -31,7 +31,7 @@ The AI service reads the following settings from environment variables:
 
 ## Provider selection
 
-- `mock` (default): Deterministic predictions without TensorFlow or a model artifact.
-- `keras`: Real model inference through TensorFlow/Keras. Requires `models/best_model.keras` to be present and valid.
+- `mock`: Deterministic predictions without TensorFlow or a model artifact.
+- `keras` (default): Real model inference through TensorFlow/Keras. Requires `models/best_model.keras` to be present and valid.
 
-The mock provider is used when `AGRISCAN_PROVIDER` is unset or set to `mock`.
+The Keras provider is used when `AGRISCAN_PROVIDER` is unset or set to `keras`.

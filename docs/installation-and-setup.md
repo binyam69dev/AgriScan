@@ -22,17 +22,7 @@ Backend runtime dependencies:
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 ```
 
-Declared: `Flask==3.1.3`, `Werkzeug==3.1.9`.
-
-AI service dependencies:
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r ai_services\requirements.txt
-```
-
-Declared: `NumPy==1.26.4`, `Pillow==10.4.0`, `tensorflow==2.15.1`.
-
-> Note: The backend imports Pillow directly for image decoding, but Pillow is declared in `ai_services/requirements.txt`, not in `backend/requirements.txt`. Install both manifests to ensure all runtime imports resolve.
+Declared: `Flask==3.1.3`, `NumPy==1.26.4`, `Pillow==10.4.0`, `tensorflow==2.15.1`, `Werkzeug==3.1.9`.
 
 ## Prepare the model artifact (optional)
 
@@ -42,7 +32,7 @@ The Keras provider requires a trained model artifact at `models/best_model.keras
 2. Verify the SHA-256 checksum: `d5e4cca1b9f8fedce06e399c43aac658c40ed7df3d5ccda058053995bba5f86a`
 3. Expected file size: 9,662,605 bytes
 
-Without the model artifact, the mock provider is used by default and no TensorFlow is required.
+Without the model artifact, production startup fails. The Keras provider requires `models/best_model.keras` to be present and valid. The mock provider is used only when `AGRISCAN_PROVIDER=mock` is explicitly set.
 
 ## Configure the application
 
@@ -86,5 +76,5 @@ The backend starts at `http://127.0.0.1:5000` by default with debug mode disable
 | Connection refused on health request | Backend not running or wrong port | Confirm the backend is running and the URL host/port match the configured values |
 | Port already in use | Another process is listening on the configured port | Choose another port with `$env:PORT` |
 | `ModuleNotFoundError` for `flask` | Runtime dependencies not installed | Install `backend\requirements.txt` into the virtual environment |
-| `ModuleNotFoundError` for `PIL` | Pillow not installed | Install `ai_services\requirements.txt` (Pillow is declared there) |
+| `ModuleNotFoundError` for `PIL` | Pillow not installed | Install `backend\requirements.txt` (Pillow is declared there) |
 | `ProviderUnavailableError` → HTTP 503 | Keras provider selected but model artifact missing | Provide `models/best_model.keras` or use the default mock provider |

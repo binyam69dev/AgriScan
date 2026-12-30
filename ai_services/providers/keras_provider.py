@@ -63,7 +63,7 @@ class KerasProvider(AIProvider):
     def __init__(self, model_path: str | None = None) -> None:
         self._model_path = model_path or os.environ.get(
             "MODEL_PATH", self._default_model_path()
-        )
+        ).replace("\\", "/")
         self._model = None
         self._model_loaded = False
         self._verify_checksum(self._model_path)
