@@ -1,3 +1,4 @@
+﻿import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,8 @@ import 'package:agri_scan_mobile/services/api_service.dart';
 import 'package:agri_scan_mobile/models/prediction_response.dart';
 import 'package:agri_scan_mobile/services/history_service.dart';
 import 'package:agri_scan_mobile/services/notification_service.dart';
+import 'package:agri_scan_mobile/services/robot_communication_interface.dart';
+import 'package:agri_scan_mobile/services/simulator_robot_communication.dart';
 import 'package:agri_scan_mobile/screens/prediction_results_screen.dart';
 
 /// Crop Camera screen - Phase 5.
@@ -32,14 +35,25 @@ class _CropCameraScreenState extends State<CropCameraScreen> {
   String? _errorMessage;
 
   final ImagePicker _picker = ImagePicker();
-  final NotificationService _notificationService = NotificationService();
+  final NotificationService _notificationService = NotificationService.instance;
 
   HistoryService? _historyService;
+
+  SimulatorRobotCommunication? _simulator;
+  bool _isCapturing = false;
 
   @override
   void initState() {
     super.initState();
     _initHistoryService();
+    _simulator = SimulatorRobotCommunication();
+  }
+
+  @override
+  void dispose() {
+    _simulator?.disconnect();
+    _simulator = null;
+    super.dispose();
   }
 
   Future<void> _initHistoryService() async {
@@ -91,6 +105,7 @@ class _CropCameraScreenState extends State<CropCameraScreen> {
     final result = await service.predictImage(_selectedImage!);
     service.dispose();
 
+    if (!mounted) return;
     setState(() {
       _isSubmitting = false;
     });
@@ -124,12 +139,115 @@ class _CropCameraScreenState extends State<CropCameraScreen> {
         ),
       );
     } else {
+      if (!mounted) return;
       final failure = result as ApiFailure;
       setState(() {
         _errorMessage = failure.message;
       });
     }
   }
+
+  /// Capture a simulated image and submit it to the prediction API.
+  ///
+  /// Uses the simulator's fixed test fixture image, submits it to the
+  /// prediction API, and handles the result identically to manual capture.
+  /// The simulator connection is established once and reused across
+  /// captures; it is torn down only when the screen is disposed.
+  Future<void> _submitSimulatedPrediction() async {
+    if (_isCapturing) return;
+
+    _isCapturing = true;
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+
+    final simulator = _simulator!;
+    final wasConnected = await simulator.isConnected();
+    if (!wasConnected) {
+      await simulator.connect();
+    }
+
+    ImageCaptureResult? captureResult;
+    try {
+      captureResult = await simulator.requestCameraCapture();
+    } catch (e) {
+      if (!mounted) return;
+      _isCapturing = false;
+      setState(() {
+        _isSubmitting = false;
+        _errorMessage = e.toString();
+      });
+      return;
+    }
+
+    final bytes = base64Decode(captureResult.imageData);
+    final tempFile = File(
+      '\/agri_scan_simulated_\.png',
+    );
+    await tempFile.writeAsBytes(bytes);
+
+    final service = ApiService();
+    try {
+      final result = await service.predictImage(tempFile);
+
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _isCapturing = false;
+      });
+
+      if (result is ApiSuccess<PredictionResponse>) {
+        final prediction = result.data;
+
+        // Save to local history (Phase 6) - non-fatal if it fails
+        if (_historyService != null) {
+          await _historyService!.savePrediction(
+            label: prediction.label ?? 'Unknown',
+            confidence: prediction.confidence,
+            provider: prediction.provider,
+            isUncertain: prediction.isUncertain,
+            imageFile: tempFile,
+            source: 'robot',
+          );
+        }
+
+        // Show local notification (Phase 6) - non-fatal if it fails
+        await _notificationService.showPredictionNotification(
+          label: prediction.label ?? 'Unknown',
+          confidence: prediction.confidence,
+          provider: prediction.provider,
+          isUncertain: prediction.isUncertain,
+          imagePath: tempFile.path,
+          timestamp: DateTime.now(),
+        );
+
+        if (!mounted) return;
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => PredictionResultsScreen(
+              prediction: prediction,
+            ),
+          ),
+        );
+      } else {
+        if (!mounted) return;
+        _isCapturing = false;
+        final failure = result as ApiFailure;
+        setState(() {
+          _errorMessage = failure.message;
+        });
+      }
+    } finally {
+      try {
+        await tempFile.delete();
+      } catch (_) {
+        // Cleanup failure must not mask the original result or exception.
+      }
+      service.dispose();
+    }
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -285,6 +403,20 @@ class _CropCameraScreenState extends State<CropCameraScreen> {
                       onPressed: _isSubmitting ? null : () => _pickImage(ImageSource.gallery),
                       icon: const Icon(Icons.photo_library),
                       label: const Text('Choose from Gallery'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: agriScanPrimaryGreen,
+                        side: const BorderSide(color: agriScanPrimaryGreen),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _isSubmitting ? null : _submitSimulatedPrediction,
+                      icon: const Icon(Icons.sim_card),
+                      label: const Text('Simulated Capture'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: agriScanPrimaryGreen,
                         side: const BorderSide(color: agriScanPrimaryGreen),
