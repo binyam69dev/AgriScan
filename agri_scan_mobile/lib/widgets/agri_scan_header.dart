@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:agri_scan_mobile/screens/prediction_history_screen.dart';
 
 /// AgriScan branded AppBar header used across all screens.
 class AgriScanHeader extends StatelessWidget implements PreferredSizeWidget {
@@ -19,7 +20,13 @@ class AgriScanHeader extends StatelessWidget implements PreferredSizeWidget {
       actions: [
         IconButton(
           icon: const Icon(Icons.notifications_outlined),
-          onPressed: null,
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const PredictionHistoryScreen(),
+              ),
+            );
+          },
           tooltip: 'Notifications',
         ),
         const SizedBox(width: 8),

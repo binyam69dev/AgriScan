@@ -47,6 +47,9 @@ class HistoryService {
 
   /// Saves a successful prediction result and its associated image locally.
   ///
+  /// [source] identifies how the prediction was initiated: `manual` for
+  /// user-triggered scans, `robot` for robot/drone detections (future).
+  ///
   /// Returns true on success, false if saving failed (non-fatal - prediction
   /// result is still valid).
   Future<bool> savePrediction({
@@ -55,6 +58,7 @@ class HistoryService {
     required String? provider,
     required bool? isUncertain,
     required File? imageFile,
+    String source = 'manual',
   }) async {
     try {
       final entry = PredictionHistoryEntry(
@@ -66,6 +70,7 @@ class HistoryService {
         imagePath: imageFile != null
             ? await _copyImageToAppStorage(imageFile)
             : null,
+        source: source,
       );
 
       final existing = _getHistoryList();

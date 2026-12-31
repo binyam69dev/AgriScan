@@ -206,6 +206,15 @@ class _PredictionHistoryScreenState extends State<PredictionHistoryScreen> {
                         color: agriScanDarkGreen.withOpacity(0.7),
                       ),
                     ),
+                  if (entry.source != 'manual')
+                    Text(
+                      'Source: ${entry.source[0].toUpperCase()}${entry.source.substring(1)}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: agriScanDarkGreen.withOpacity(0.7),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   if (entry.isUncertain == true)
                     Text(
                       'Uncertain prediction',

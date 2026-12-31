@@ -75,5 +75,69 @@ void main() {
       expect(entry.toString(), contains('0.75'));
       expect(entry.toString(), contains('mock'));
     });
+
+    test('source defaults to manual', () {
+      final entry = PredictionHistoryEntry(
+        label: 'healthy',
+        timestamp: DateTime(2026, 12, 30),
+      );
+
+      expect(entry.source, 'manual');
+    });
+
+    test('source can be set to robot', () {
+      final entry = PredictionHistoryEntry(
+        label: 'diseased',
+        timestamp: DateTime(2026, 12, 30),
+        source: 'robot',
+      );
+
+      expect(entry.source, 'robot');
+    });
+
+    test('toJson and fromJson round-trip preserves source', () {
+      final original = PredictionHistoryEntry(
+        label: 'early_blight',
+        confidence: 0.78,
+        provider: 'keras',
+        isUncertain: true,
+        timestamp: DateTime(2026, 12, 30, 10, 30, 0),
+        imagePath: '/data/prediction_456.png',
+        source: 'robot',
+      );
+
+      final json = original.toJson();
+      expect(json['source'], 'robot');
+
+      final restored = PredictionHistoryEntry.fromJson(json);
+
+      expect(restored, isNotNull);
+      expect(restored!.source, 'robot');
+    });
+
+    test('fromJson without source defaults to manual', () {
+      final json = {
+        'timestamp': '2026-12-30T10:30:00.000Z',
+        'label': 'healthy',
+      };
+
+      final result = PredictionHistoryEntry.fromJson(json);
+
+      expect(result, isNotNull);
+      expect(result!.source, 'manual');
+    });
+
+    test('fromJson with null source defaults to manual', () {
+      final json = {
+        'timestamp': '2026-12-30T10:30:00.000Z',
+        'label': 'healthy',
+        'source': null,
+      };
+
+      final result = PredictionHistoryEntry.fromJson(json);
+
+      expect(result, isNotNull);
+      expect(result!.source, 'manual');
+    });
   });
 }

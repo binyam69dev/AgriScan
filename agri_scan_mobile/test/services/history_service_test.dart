@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:agri_scan_mobile/services/history_service.dart';
@@ -94,6 +96,62 @@ void main() {
 
       final entries = await service.loadHistory();
       expect(entries, isEmpty);
+    });
+
+    test('savePrediction stores source as manual by default', () async {
+      final service = HistoryService(prefs);
+
+      await service.savePrediction(
+        label: 'healthy',
+        confidence: 0.95,
+        provider: 'keras',
+        isUncertain: false,
+        imageFile: null,
+      );
+
+      final entries = await service.loadHistory();
+      expect(entries.length, 1);
+      expect(entries[0].source, 'manual');
+    });
+
+    test('savePrediction stores source as robot when specified', () async {
+      final service = HistoryService(prefs);
+
+      await service.savePrediction(
+        label: 'diseased',
+        confidence: 0.88,
+        provider: 'keras',
+        isUncertain: true,
+        imageFile: null,
+        source: 'robot',
+      );
+
+      final entries = await service.loadHistory();
+      expect(entries.length, 1);
+      expect(entries[0].source, 'robot');
+    });
+
+    test('loadHistory reads old entries without source as manual', () async {
+      // Manually insert an entry without a source field (legacy format)
+      await prefs.setStringList(
+        'agri_scan_prediction_history',
+        [
+          jsonEncode({
+            'label': 'healthy',
+            'confidence': 0.95,
+            'provider': 'keras',
+            'is_uncertain': false,
+            'timestamp': DateTime(2026, 12, 30, 10, 30, 0).toIso8601String(),
+            'image_path': null,
+          }),
+        ],
+      );
+
+      final service = HistoryService(prefs);
+      final entries = await service.loadHistory();
+
+      expect(entries.length, 1);
+      expect(entries[0].source, 'manual');
     });
 
     test('loadHistory handles invalid JSON gracefully', () async {
