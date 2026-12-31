@@ -137,7 +137,7 @@ In autonomous mode, the robot controller (simulated ESP32 firmware) independentl
 10. **Simulated ESP32 stops the pump** and deactivates the relay.
 11. **Robot resumes movement** and proceeds to the next inspection point.
 
-**Mobile-control mode distinction:** In mobile-control mode (Section 5), Flutter requests image capture and Flutter submits the captured image to `POST /api/predict`; the simulator does not submit it again. This prevents duplicate submissions for the same image.
+**Mobile-control mode distinction:** In mobile-control mode (Section 5), Flutter sends permitted movement commands and monitors status via telemetry. Manual diagnosis (user-selected image submission to `POST /api/predict`) is separate from both mobile-control mode and autonomous robot diagnosis. Flutter does not request simulator capture for manual diagnosis. The simulator does not submit manually-diagnosed images again.
 
 ### Safety Rules for Autonomous Mode
 
@@ -158,9 +158,7 @@ In mobile control mode, Flutter sends permitted commands to the simulated ESP32 
 | Capability | Flutter Action | Simulated ESP32 Response |
 |------------|---------------|-------------------------|
 | Movement commands | Send directional commands (forward, backward, left, right, stop) | Execute movement simulation, update motor LEDs |
-| Camera capture | Request crop image capture | Capture simulated image, transfer over Wi-Fi simulation |
 | Image display | Display captured image and AI prediction result | Return image bytes and prediction data |
-| Pump control | Send permitted pump ON/OFF requests | Activate/deactivate relay, update pump LED |
 | Status display | Display connection status and telemetry | Report robot status, battery, pump state, sensor readings |
 | Disease event review | Display robot-generated disease events from history | Log disease events with timestamp and source |
 
@@ -168,8 +166,8 @@ In mobile control mode, Flutter sends permitted commands to the simulated ESP32 
 
 - All movement commands require explicit user confirmation in the Flutter UI.
 - Emergency stop must always be accessible from the Flutter UI.
-- Pump activation requires explicit user confirmation or approved autonomous parameters.
-- Flutter must clearly indicate when spraying is active.
+- Pump activation is simulator-side only; Flutter monitors pump state via telemetry but does not control the pump.
+- Flutter must clearly indicate when spraying is active based on telemetry received from the simulator.
 - Safety protections remain independent of Flutter — implemented in simulated ESP32 firmware.
 
 ---
@@ -188,10 +186,12 @@ The Flutter robot communication service depends on a replaceable `RobotCommunica
 | `disconnect()` | Terminate connection | Flutter → Simulator | `Future<void> disconnect()` |
 | `isConnected()` | Check connection status | Flutter ← Simulator | `Future<bool> isConnected()` |
 | `sendMovementCommand(direction)` | Send movement command | Flutter → Simulator | `Future<CommandResponse> sendMovementCommand(MovementDirection direction)` |
-| `requestCameraCapture()` | Request crop image capture | Flutter → Simulator | `Future<ImageCaptureResult> requestCameraCapture()` |
-| `requestPumpControl(on)` | Request pump ON/OFF | Flutter → Simulator | `Future<PumpResponse> requestPumpControl(bool on)` |
+| `requestCameraCapture()` | Simulator-internal crop image capture (autonomous only) | Simulator internal | `Future<ImageCaptureResult> requestCameraCapture()` |
+| `requestPumpControl(on)` | Simulator-internal pump ON/OFF (autonomous only) | Simulator internal | `Future<PumpResponse> requestPumpControl(bool on)` |
 | `subscribeToTelemetry()` | Subscribe to live telemetry updates | Simulator → Flutter | `Stream<RobotTelemetry> subscribeToTelemetry()` |
 | `subscribeToDiseaseEvents()` | Subscribe to robot-generated disease events | Simulator → Flutter | `Stream<DiseaseEvent> subscribeToDiseaseEvents()` |
+| `startAutonomousMode()` | Request simulated robot begin autonomous operation | Flutter → Simulator | `Future<void> startAutonomousMode()` |
+| `stopAutonomousMode()` | Request simulated robot stop autonomous operation | Flutter → Simulator | `Future<void> stopAutonomousMode()` |
 
 **Parameter and return types:**
 - `MovementDirection` — enum: `forward`, `backward`, `left`, `right`, `stop`
@@ -225,12 +225,17 @@ The simulator interface is designed to be protocol-agnostic so that the final pr
 
 ### Image Flow
 
-1. Flutter requests camera capture via `requestCameraCapture()`.
-2. Simulator generates a synthetic crop image.
-3. Simulator "transmits" the image over simulated Wi-Fi.
-4. Flutter receives image bytes and displays them.
-5. Flutter optionally submits the image to `POST /api/predict` for AI prediction (mobile-control mode only; in autonomous mode the simulator submits, as described in Section 4).
-6. Prediction result is displayed alongside the image.
+1. Flutter user selects an existing crop image file for manual diagnosis.
+2. Flutter submits the selected image to POST /api/predict for AI prediction.
+3. Simulator autonomously captures synthetic crop images.
+4. Simulator submits captured images to POST /api/predict for AI prediction.
+5. Simulator sends prediction results to Flutter via telemetry stream.
+6. Flutter displays prediction results alongside the image.
+
+### Manual Diagnosis vs. Robot Diagnosis
+
+- **Manual diagnosis:** Flutter user selects an existing crop image file and submits it to `POST /api/predict` via Flutter. Result is saved with `source: 'manual'`. Flutter does not request simulator capture for manual diagnosis.
+- **Autonomous robot detection:** The simulator captures and submits images to `POST /api/predict` independently. Flutter does not initiate these captures. Results are saved with `source: 'robot'` and emitted via `subscribeToDiseaseEvents()`.
 
 ### Image Data Models
 
@@ -253,13 +258,13 @@ The simulator routes captured images through the AgriScan Flask backend API (`PO
 
 1. Simulator captures a synthetic crop image.
 2. **Autonomous mode:** The simulator (acting as ESP32-CAM) submits the image to `POST /api/predict` via multipart form-data (field name `image`).
-3. **Mobile-control mode:** Flutter submits the captured image to `POST /api/predict` via multipart form-data (field name `image`).
+3. **Manual diagnosis mode:** Flutter submits a user-selected image to `POST /api/predict` via multipart form-data (field name `image`). Flutter does not request simulator capture for manual diagnosis.
 4. Backend validates, decodes, preprocesses, and runs AI inference (mock or Keras provider).
 5. Backend returns the four-field prediction result: `label`, `confidence`, `provider`, `is_uncertain`.
 6. Simulator receives the result and forwards it to Flutter.
 7. Flutter displays the result and optionally saves to history with `source: 'robot'`.
 
-**Duplicate prevention:** The same image is never submitted twice. In autonomous mode only the simulator submits; in mobile-control mode only Flutter submits.
+**Duplicate prevention:** The same image is never submitted twice. In autonomous mode only the simulator submits; in manual diagnosis mode only Flutter submits.
 
 ### Reuse of Existing Functionality
 
@@ -386,6 +391,7 @@ The simulator routes captured images through the AgriScan Flask backend API (`PO
 | `connecting` | Attempting to establish connection | `connected` (success) or `error` (failure) |
 | `connected` | Connection established | `disconnected` (on `disconnect()` or loss) or `error` |
 | `error` | Connection failed or lost | `disconnected` or `connecting` (reconnect) |
+| `autonomous` | Robot performing autonomous inspection cycle | `disconnected` (on `disconnect()`) or `error` (failure) |
 
 ### Reconnection Logic
 
@@ -394,6 +400,22 @@ The simulator routes captured images through the AgriScan Flask backend API (`PO
 - Maximum reconnection attempts are configurable (owner decision).
 - Flutter displays connection status and provides manual reconnect option.
 - Reconnection does not reset pending disease events or telemetry history.
+- `disconnect()` closes Flutter-side communication but does **not** terminate autonomous operation. The robot continues its autonomous cycle independently; Flutter reconnects to telemetry on reconnect.
+
+### Connection Lifecycle vs Autonomous Lifecycle
+
+`connect()` / `disconnect()` manage the Flutter↔simulator communication channel only. `startAutonomousMode()` / `stopAutonomousMode()` manage the robot's autonomous inspection cycle. Flutter connecting or disconnecting does **not** start or terminate autonomous operation; autonomous operation continues independently of Flutter connectivity state. If Flutter disconnects, the simulator continues autonomous operation; on reconnection, telemetry resumes.
+
+### Controller-Side Safe-State Behavior on Communication Loss
+
+When Flutter communication is lost (via `disconnect()` or unexpected connection loss), the simulated ESP32 controller must maintain a safe state independently:
+
+- **Pump:** The pump must remain off or transition to off. No new pump activations may be initiated without Flutter communication, except where the autonomous cycle was already in progress before the loss.
+- **Movement:** The robot must stop or maintain its current safe movement state. No new movement commands may be accepted from Flutter until communication is restored.
+- **Autonomous cycle:** If the robot was in autonomous operation when communication was lost, the autonomous cycle continues to completion under simulated firmware control. If the robot was idle, it remains idle.
+- **Telemetry:** The simulator continues generating telemetry internally; Flutter receives missed updates on reconnection via the telemetry stream.
+- **Disease events:** Disease events generated during the communication loss are buffered and delivered to Flutter on reconnection via `subscribeToDiseaseEvents()`.
+- **Safe-state enforcement:** All safe-state requirements are enforced in the simulated ESP32 firmware, not in Flutter. Flutter must not be relied upon to enforce safety during communication loss.
 
 ---
 
@@ -408,16 +430,16 @@ RobotCommunicationService
 │   ├── connect(): Future<void>
 │   ├── disconnect(): Future<void>
 │   ├── isConnected(): Future<bool>
+│   ├── startAutonomousMode(): Future<void>
+│   ├── stopAutonomousMode(): Future<void>
 │   ├── sendMovementCommand(direction: MovementDirection): Future<CommandResponse>
-│   ├── requestCameraCapture(): Future<ImageCaptureResult>
-│   ├── requestPumpControl(on: bool): Future<PumpResponse>
 │   ├── subscribeToTelemetry(): Stream<RobotTelemetry>
 │   └── subscribeToDiseaseEvents(): Stream<DiseaseEvent>
 │
 ├── SimulatorRobotCommunication (implements interface)
 │   ├── Connection state machine
-│   ├── Simulated ESP32-CAM image generation
-│   ├── Simulated command execution
+│   ├── Simulated ESP32-CAM image generation (internal: requestCameraCapture)
+│   ├── Simulated command execution (internal: requestPumpControl)
 │   ├── Simulated telemetry generation
 │   └── Simulated disease event generation
 │
@@ -458,18 +480,18 @@ RobotCommunicationService
 }
 ```
 
-### Pump Control Contract
+### Pump Control Contract (Simulator Internal)
 
-**Request (Flutter → Simulator):**
+**Request (Simulator internal):**
 ```json
 {
   "action": "on" | "off",
   "timestamp": "ISO 8601",
-  "source": "flutter"
+  "source": "simulator"
 }
 ```
 
-**Response (Simulator → Flutter):**
+**Response (Simulator internal):**
 ```json
 {
   "action": "on",
@@ -478,18 +500,18 @@ RobotCommunicationService
 }
 ```
 
-### Camera Capture Contract
+### Camera Capture Contract (Simulator Internal)
 
-**Request (Flutter → Simulator):**
+**Request (Simulator internal):**
 ```json
 {
   "action": "capture",
   "timestamp": "ISO 8601",
-  "source": "flutter"
+  "source": "simulator"
 }
 ```
 
-**Response (Simulator → Flutter):**
+**Response (Simulator internal):**
 ```json
 {
   "imageId": "string",
@@ -537,7 +559,7 @@ The `RobotCommunicationInterface` may throw the following typed errors:
 
 | Error Type | Condition | Flutter Handling |
 |------------|-----------|------------------|
-| `RobotNotConnectedError` | `connect()`, `sendMovementCommand()`, `requestCameraCapture()`, or `requestPumpControl()` called when not connected | Show "Not connected" error; offer reconnect; do not auto-retry |
+| `RobotNotConnectedError` | `connect()` or `sendMovementCommand()` called when not connected; simulator-internal operations (`requestCameraCapture()`, `requestPumpControl()`) are not directly invocable by Flutter | Show "Not connected" error; offer reconnect; do not auto-retry |
 | `CommandRejectedError` | Simulator rejects a movement or pump command (e.g., robot in `error` state) | Show rejection reason; user must confirm retry |
 | `CommandTimeoutError` | Command `Future` exceeds the configured timeout | Show "Command timed out"; offer retry |
 | `StreamFailureError` | `subscribeToTelemetry()` or `subscribeToDiseaseEvents()` stream closes unexpectedly | Show "Telemetry/disease-event stream lost"; offer resubscribe |
@@ -812,3 +834,4 @@ This document is a **design and requirements specification only**. It does not a
 `docs/flutter-robot.md` remains unchanged and is the authoritative Phase 9 roadmap. This document is a companion specification for simulator-based development and testing.
 
 **End of document.**
+
