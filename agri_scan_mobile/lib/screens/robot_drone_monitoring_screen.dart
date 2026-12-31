@@ -1,0 +1,545 @@
+import 'package:flutter/material.dart';
+import 'package:agri_scan_mobile/theme.dart';
+import 'package:agri_scan_mobile/widgets/agri_scan_header.dart';
+
+/// Robot / Drone Monitoring screen — Phase 7.
+///
+/// Displays a simulation-only monitoring interface. All values are
+/// simulated and clearly labeled. No hardware integration exists.
+/// No telemetry, movement, or camera data is real or fabricated as real.
+class RobotDroneMonitoringScreen extends StatelessWidget {
+  const RobotDroneMonitoringScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: const AgriScanHeader(),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Robot / Drone Monitoring',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: agriScanPrimaryGreen,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.amber.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.amber.withOpacity(0.5)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.info_outline,
+                    size: 20,
+                    color: Colors.amber,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Simulation mode — all values are simulated. '
+                      'No hardware integration.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.amber.shade800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            _StatusCard(
+              title: 'Robot',
+              statusText: 'Simulated',
+              statusColor: Colors.amber,
+              statusDescription:
+                  'Not connected to physical hardware.',
+              details: [
+                'Connection: Simulated',
+                'Mode: Idle',
+                'Last update: —',
+              ],
+            ),
+            const SizedBox(height: 16),
+            _StatusCard(
+              title: 'Drone',
+              statusText: 'Simulated',
+              statusColor: Colors.amber,
+              statusDescription:
+                  'Not connected to physical hardware.',
+              details: [
+                'Connection: Simulated',
+                'Mode: Idle',
+                'Last update: —',
+              ],
+            ),
+            const SizedBox(height: 16),
+            _StatusCard(
+              title: 'Battery',
+              statusText: 'Simulated',
+              statusColor: agriScanPrimaryGreen,
+              statusDescription: 'Simulated value only.',
+              details: [
+                'Level: 85%',
+                'Source: Simulation',
+              ],
+            ),
+            const SizedBox(height: 16),
+            _StatusCard(
+              title: 'Sensor Readings',
+              statusText: 'Simulated',
+              statusColor: Colors.amber,
+              statusDescription: 'Simulated values only.',
+              details: [
+                'Temperature: 22.5°C',
+                'Humidity: 45%',
+                'Source: Simulation',
+              ],
+            ),
+            const SizedBox(height: 24),
+            _CameraPlaceholderCard(),
+            const SizedBox(height: 24),
+            _ControlsCard(),
+            const SizedBox(height: 24),
+            _EmergencyStopCard(),
+            const SizedBox(height: 24),
+            _DisclaimerCard(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Status card showing a simulated component status.
+class _StatusCard extends StatelessWidget {
+  final String title;
+  final String statusText;
+  final Color statusColor;
+  final String statusDescription;
+  final List<String> details;
+
+  const _StatusCard({
+    required this.title,
+    required this.statusText,
+    required this.statusColor,
+    required this.statusDescription,
+    required this.details,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: agriScanPrimaryGreen,
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: statusColor.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: statusColor.withOpacity(0.5),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.circle,
+                        size: 8,
+                        color: Colors.amber,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        statusText,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: statusColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              statusDescription,
+              style: TextStyle(
+                fontSize: 13,
+                color: agriScanDarkGreen.withOpacity(0.7),
+              ),
+            ),
+            const SizedBox(height: 12),
+            ...details.map(
+              (detail) => Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(width: 20),
+                    Expanded(
+                      child: Text(
+                        detail,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: agriScanDarkGreen,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Camera placeholder card — no live stream.
+class _CameraPlaceholderCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Camera Stream',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: agriScanPrimaryGreen,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              height: 200,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: agriScanAccentGreen.withOpacity(0.3),
+                ),
+              ),
+              child: const Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.videocam_off,
+                      size: 48,
+                      color: agriScanAccentGreen,
+                    ),
+                    SizedBox(height: 12),
+                    Text(
+                      'No live stream',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: agriScanDarkGreen,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Simulation only — no camera hardware.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: agriScanDarkGreen,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Controls card — all disabled, UI only.
+class _ControlsCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Movement Controls',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: agriScanPrimaryGreen,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Directional',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Column(
+                  children: [
+                    const SizedBox(height: 8),
+                    _ControlButton(
+                      icon: Icons.arrow_upward,
+                      onPressed: null,
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _ControlButton(
+                  icon: Icons.arrow_back,
+                  onPressed: null,
+                ),
+                const _StopButton(),
+                _ControlButton(
+                  icon: Icons.arrow_forward,
+                  onPressed: null,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Column(
+                  children: [
+                    const SizedBox(height: 8),
+                    _ControlButton(
+                      icon: Icons.arrow_downward,
+                      onPressed: null,
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'UI only — simulation mode. No movement commands sent.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: agriScanDarkGreen.withOpacity(0.7),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Directional control button — disabled.
+class _ControlButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  const _ControlButton({required this.icon, this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return ElevatedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon),
+      label: const SizedBox.shrink(),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: agriScanPrimaryGreen.withOpacity(0.3),
+        foregroundColor: agriScanPrimaryGreen,
+        padding: const EdgeInsets.all(16),
+        shape: const CircleBorder(),
+      ),
+    );
+  }
+}
+
+/// Stop button — disabled.
+class _StopButton extends StatelessWidget {
+  const _StopButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ElevatedButton.icon(
+      onPressed: null,
+      icon: const Icon(Icons.stop),
+      label: const Text('STOP'),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.redAccent,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.all(16),
+        shape: const CircleBorder(),
+      ),
+    );
+  }
+}
+
+/// Emergency stop card — disabled with prominent disclaimer.
+class _EmergencyStopCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(
+                  Icons.error_outline,
+                  size: 20,
+                  color: Colors.red,
+                ),
+                SizedBox(width: 8),
+                Text(
+                  'Emergency Stop',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.red,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: null,
+                icon: const Icon(Icons.stop),
+                label: const Text('EMERGENCY STOP'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.red.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.red.withOpacity(0.5)),
+              ),
+              child: const Text(
+                'Simulation only — this button does not control '
+                'any physical equipment. No hardware integration exists.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.red,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Disclaimer card — prominent notice about simulation mode.
+class _DisclaimerCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.info,
+                  size: 20,
+                  color: agriScanPrimaryGreen,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Important Notice',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: agriScanPrimaryGreen,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'All values displayed on this screen are simulated. '
+              'There is no connection to any physical robot, drone, '
+              'sensor, or actuator. No movement commands, emergency '
+              'stop actions, or hardware control signals are sent '
+              'to any device. This screen is for interface '
+              'demonstration purposes only.',
+              style: TextStyle(
+                fontSize: 13,
+                color: agriScanDarkGreen.withOpacity(0.8),
+                height: 1.5,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
