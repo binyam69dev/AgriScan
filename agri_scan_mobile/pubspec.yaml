@@ -28,3 +28,4 @@ flutter:
   assets:
     - assets/images/agri_scan_logo.png
     - assets/icons/agri_scan_phone_icon.png
+    - assets/images/simulator_fixture.png
