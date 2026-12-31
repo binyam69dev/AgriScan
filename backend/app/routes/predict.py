@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, Flask, jsonify, request
 
 predict_bp = Blueprint("predict", __name__)
 
@@ -51,3 +51,13 @@ def predict():
         )
 
     return jsonify(result), 200
+
+
+def register_prediction_routes(app: Flask) -> None:
+    """Register prediction routes on the given Flask app.
+
+    This is a Phase 4 composition step. The Phase 2 application factory
+    (create_app in app/__init__.py) only registers the health endpoint.
+    Phase 4 adds the prediction route on top of the base application.
+    """
+    app.register_blueprint(predict_bp)

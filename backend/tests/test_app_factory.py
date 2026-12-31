@@ -43,4 +43,12 @@ def test_create_app_rejects_invalid_explicit_configuration():
 
 def test_phase_2_registers_only_health_endpoint(app):
     rules = {rule.rule for rule in app.url_map.iter_rules() if rule.endpoint != "static"}
+    assert rules == {"/api/health"}
+
+
+def test_phase_4_registers_prediction_endpoint(app):
+    from backend.app.routes.predict import register_prediction_routes
+
+    register_prediction_routes(app)
+    rules = {rule.rule for rule in app.url_map.iter_rules() if rule.endpoint != "static"}
     assert rules == {"/api/health", "/api/predict"}

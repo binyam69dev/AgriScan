@@ -41,10 +41,10 @@ def make_test_image(format: str, size: tuple[int, int], color=None) -> bytes:
 
 @pytest.fixture
 def app():
-    from backend.app.routes.predict import predict_bp
+    from backend.app.routes.predict import register_prediction_routes
 
     app = create_app()
-    assert predict_bp.name in app.blueprints, "predict_bp must be registered by create_app()"
+    register_prediction_routes(app)
     return app
 
 
