@@ -57,6 +57,7 @@ class SimulatorRobotCommunication implements RobotCommunicationInterface {
   Timer? _telemetryTimer;
   Timer? _connectionTimer;
   Completer<void>? _connectionCompleter;
+  MovementDirection? _currentDirection;
 
   @override
   Future<void> connect() async {
@@ -110,7 +111,18 @@ class SimulatorRobotCommunication implements RobotCommunicationInterface {
     if (_state != _ConnectionState.connected) {
       throw RobotNotConnectedError('Cannot send movement command: not connected.');
     }
-    throw CommandRejectedError('Movement commands are not implemented in Phase S3.');
+
+    _currentDirection = direction;
+
+    final String robotStatus =
+        direction == MovementDirection.stop ? 'idle' : 'moving';
+
+    return CommandResponse(
+      command: direction,
+      status: 'accepted',
+      robotStatus: robotStatus,
+      timestamp: DateTime.now().toIso8601String(),
+    );
   }
 
   @override
@@ -182,13 +194,22 @@ class SimulatorRobotCommunication implements RobotCommunicationInterface {
   }
 
   RobotTelemetry _generateTelemetry() {
+    final bool leftActive = _currentDirection == MovementDirection.left ||
+        _currentDirection == MovementDirection.forward;
+    final bool rightActive = _currentDirection == MovementDirection.right ||
+        _currentDirection == MovementDirection.forward;
+    final String robotStatus = _currentDirection == null ||
+        _currentDirection == MovementDirection.stop
+        ? 'idle'
+        : 'moving';
+
     return RobotTelemetry(
       connectionStatus: 'connected',
-      robotStatus: 'idle',
+      robotStatus: robotStatus,
       batteryLevel: 85.0,
       pumpState: 'off',
-      leftMotorActive: false,
-      rightMotorActive: false,
+      leftMotorActive: leftActive,
+      rightMotorActive: rightActive,
       lastInspectionLocation: 'Location_1',
       lastPrediction: null,
       lastDiseaseEvent: null,

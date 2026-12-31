@@ -60,6 +60,18 @@ class _RobotDroneMonitoringScreenState extends State<RobotDroneMonitoringScreen>
     super.dispose();
   }
 
+  Future<void> _sendMovementCommand(MovementDirection direction) async {
+    try {
+      await widget.robotCommunication.sendMovementCommand(direction);
+    } on Exception catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Movement command failed: $e')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -170,7 +182,13 @@ class _RobotDroneMonitoringScreenState extends State<RobotDroneMonitoringScreen>
             const SizedBox(height: 24),
             _CameraPlaceholderCard(),
             const SizedBox(height: 24),
-            _ControlsCard(),
+            _ControlsCard(
+              onForward: () => _sendMovementCommand(MovementDirection.forward),
+              onBackward: () => _sendMovementCommand(MovementDirection.backward),
+              onLeft: () => _sendMovementCommand(MovementDirection.left),
+              onRight: () => _sendMovementCommand(MovementDirection.right),
+              onStop: () => _sendMovementCommand(MovementDirection.stop),
+            ),
             const SizedBox(height: 24),
             _EmergencyStopCard(),
             const SizedBox(height: 24),
@@ -349,8 +367,22 @@ class _CameraPlaceholderCard extends StatelessWidget {
   }
 }
 
-/// Controls card — all disabled, UI only.
+/// Controls card — sends movement commands to the simulator.
 class _ControlsCard extends StatelessWidget {
+  final VoidCallback? onForward;
+  final VoidCallback? onBackward;
+  final VoidCallback? onLeft;
+  final VoidCallback? onRight;
+  final VoidCallback? onStop;
+
+  const _ControlsCard({
+    this.onForward,
+    this.onBackward,
+    this.onLeft,
+    this.onRight,
+    this.onStop,
+  });
+
   @override
   Widget build(BuildContext context) {
     return Card(
@@ -384,7 +416,7 @@ class _ControlsCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     _ControlButton(
                       icon: Icons.arrow_upward,
-                      onPressed: null,
+                      onPressed: onForward,
                     ),
                     const SizedBox(height: 8),
                   ],
@@ -397,12 +429,12 @@ class _ControlsCard extends StatelessWidget {
               children: [
                 _ControlButton(
                   icon: Icons.arrow_back,
-                  onPressed: null,
+                  onPressed: onLeft,
                 ),
-                const _StopButton(),
+                _StopButton(onPressed: onStop),
                 _ControlButton(
                   icon: Icons.arrow_forward,
-                  onPressed: null,
+                  onPressed: onRight,
                 ),
               ],
             ),
@@ -415,7 +447,7 @@ class _ControlsCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     _ControlButton(
                       icon: Icons.arrow_downward,
-                      onPressed: null,
+                      onPressed: onStop,
                     ),
                     const SizedBox(height: 8),
                   ],
@@ -426,7 +458,7 @@ class _ControlsCard extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'UI only — simulation mode. No movement commands sent.',
+                'Movement commands sent to the simulator.',
                 style: TextStyle(
                   fontSize: 12,
                   color: agriScanDarkGreen.withOpacity(0.7),
@@ -463,14 +495,16 @@ class _ControlButton extends StatelessWidget {
   }
 }
 
-/// Stop button — disabled.
+/// Stop button.
 class _StopButton extends StatelessWidget {
-  const _StopButton();
+  final VoidCallback? onPressed;
+
+  const _StopButton({this.onPressed});
 
   @override
   Widget build(BuildContext context) {
     return ElevatedButton.icon(
-      onPressed: null,
+      onPressed: onPressed,
       icon: const Icon(Icons.stop),
       label: const Text('STOP'),
       style: ElevatedButton.styleFrom(
