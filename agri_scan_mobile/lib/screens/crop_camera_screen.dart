@@ -1,4 +1,5 @@
-﻿import 'dart:convert';
+﻿import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -11,10 +12,9 @@ import 'package:agri_scan_mobile/models/prediction_response.dart';
 import 'package:agri_scan_mobile/services/history_service.dart';
 import 'package:agri_scan_mobile/services/notification_service.dart';
 import 'package:agri_scan_mobile/services/robot_communication_interface.dart';
-import 'package:agri_scan_mobile/services/simulator_robot_communication.dart';
 import 'package:agri_scan_mobile/screens/prediction_results_screen.dart';
 
-/// Crop Camera screen - Phase 5.
+/// Crop Camera screen — Phase 5.
 ///
 /// Provides camera capture and gallery selection for crop images.
 /// The selected image is displayed in a preview and can be submitted
@@ -23,7 +23,12 @@ import 'package:agri_scan_mobile/screens/prediction_results_screen.dart';
 /// Successful predictions are saved to local history (Phase 6) and a
 /// local notification is shown.
 class CropCameraScreen extends StatefulWidget {
-  const CropCameraScreen({super.key});
+  final RobotCommunicationInterface robotCommunication;
+
+  const CropCameraScreen({
+    super.key,
+    required this.robotCommunication,
+  });
 
   @override
   State<CropCameraScreen> createState() => _CropCameraScreenState();
@@ -39,20 +44,28 @@ class _CropCameraScreenState extends State<CropCameraScreen> {
 
   HistoryService? _historyService;
 
-  SimulatorRobotCommunication? _simulator;
   bool _isCapturing = false;
+  StreamSubscription<RobotTelemetry>? _telemetrySubscription;
+  RobotTelemetry? _telemetry;
 
   @override
   void initState() {
     super.initState();
     _initHistoryService();
-    _simulator = SimulatorRobotCommunication();
+    widget.robotCommunication.connect();
+    _telemetrySubscription = widget.robotCommunication.subscribeToTelemetry().listen(
+      (telemetry) {
+        if (!mounted) return;
+        setState(() {
+          _telemetry = telemetry;
+        });
+      },
+    );
   }
 
   @override
   void dispose() {
-    _simulator?.disconnect();
-    _simulator = null;
+    _telemetrySubscription?.cancel();
     super.dispose();
   }
 
@@ -78,7 +91,7 @@ class _CropCameraScreenState extends State<CropCameraScreen> {
       );
 
       if (pickedFile == null) {
-        // User cancelled selection - not an error
+        // User cancelled selection — not an error
         return;
       }
 
@@ -88,7 +101,7 @@ class _CropCameraScreenState extends State<CropCameraScreen> {
     } on Exception catch (e) {
       setState(() {
         _errorMessage =
-            'Failed to access ${source == ImageSource.camera ? "camera" : "gallery"}: $e';
+            'Failed to access ${source == ImageSource.camera ? 'camera' : 'gallery'}: $e';
       });
     }
   }
@@ -113,7 +126,7 @@ class _CropCameraScreenState extends State<CropCameraScreen> {
     if (result is ApiSuccess<PredictionResponse>) {
       final prediction = result.data;
 
-      // Save to local history (Phase 6) - non-fatal if it fails
+      // Save to local history (Phase 6) — non-fatal if it fails
       if (_historyService != null) {
         await _historyService!.savePrediction(
           label: prediction.label ?? 'Unknown',
@@ -121,13 +134,18 @@ class _CropCameraScreenState extends State<CropCameraScreen> {
           provider: prediction.provider,
           isUncertain: prediction.isUncertain,
           imageFile: _selectedImage,
+          source: 'manual',
         );
       }
 
-      // Show local notification (Phase 6) - non-fatal if it fails
+      // Show local notification (Phase 6) — non-fatal if it fails
       await _notificationService.showPredictionNotification(
         label: prediction.label ?? 'Unknown',
         confidence: prediction.confidence,
+        provider: prediction.provider,
+        isUncertain: prediction.isUncertain,
+        imagePath: _selectedImage?.path,
+        timestamp: DateTime.now(),
       );
 
       if (!mounted) return;
@@ -139,8 +157,8 @@ class _CropCameraScreenState extends State<CropCameraScreen> {
         ),
       );
     } else {
-      if (!mounted) return;
       final failure = result as ApiFailure;
+      if (!mounted) return;
       setState(() {
         _errorMessage = failure.message;
       });
@@ -162,7 +180,7 @@ class _CropCameraScreenState extends State<CropCameraScreen> {
       _errorMessage = null;
     });
 
-    final simulator = _simulator!;
+    final simulator = widget.robotCommunication;
     final wasConnected = await simulator.isConnected();
     if (!wasConnected) {
       await simulator.connect();
@@ -183,7 +201,7 @@ class _CropCameraScreenState extends State<CropCameraScreen> {
 
     final bytes = base64Decode(captureResult.imageData);
     final tempFile = File(
-      '\/agri_scan_simulated_\.png',
+      '${Directory.systemTemp.path}/agri_scan_simulated_${DateTime.now().millisecondsSinceEpoch}.png',
     );
     await tempFile.writeAsBytes(bytes);
 
@@ -200,7 +218,7 @@ class _CropCameraScreenState extends State<CropCameraScreen> {
       if (result is ApiSuccess<PredictionResponse>) {
         final prediction = result.data;
 
-        // Save to local history (Phase 6) - non-fatal if it fails
+        // Save to local history (Phase 6) — non-fatal if it fails
         if (_historyService != null) {
           await _historyService!.savePrediction(
             label: prediction.label ?? 'Unknown',
@@ -212,7 +230,7 @@ class _CropCameraScreenState extends State<CropCameraScreen> {
           );
         }
 
-        // Show local notification (Phase 6) - non-fatal if it fails
+        // Show local notification (Phase 6) — non-fatal if it fails
         await _notificationService.showPredictionNotification(
           label: prediction.label ?? 'Unknown',
           confidence: prediction.confidence,
@@ -247,7 +265,6 @@ class _CropCameraScreenState extends State<CropCameraScreen> {
       service.dispose();
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -341,20 +358,21 @@ class _CropCameraScreenState extends State<CropCameraScreen> {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: agriScanPrimaryGreen,
                         side: const BorderSide(color: agriScanPrimaryGreen),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
                       ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: _isSubmitting ? null : () => _pickImage(ImageSource.gallery),
+                      onPressed:
+                          _isSubmitting ? null : () => _pickImage(ImageSource.gallery),
                       icon: const Icon(Icons.photo_library),
-                      label: const Text('Select Another'),
+                      label: const Text('Choose from Gallery'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: agriScanPrimaryGreen,
                         side: const BorderSide(color: agriScanPrimaryGreen),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
                       ),
                     ),
                   ),
@@ -364,7 +382,7 @@ class _CropCameraScreenState extends State<CropCameraScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: _isSubmitting ? null : _submitPrediction,
+                  onPressed: _isSubmitting ? null : _submitSimulatedPrediction,
                   icon: _isSubmitting
                       ? const SizedBox(
                           width: 16,
@@ -372,7 +390,9 @@ class _CropCameraScreenState extends State<CropCameraScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.send),
-                  label: Text(_isSubmitting ? 'Submitting...' : 'Get Prediction'),
+                  label: Text(
+                    _isSubmitting ? 'Submitting...' : 'Get Prediction',
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: agriScanPrimaryGreen,
                     foregroundColor: Colors.white,
@@ -386,7 +406,8 @@ class _CropCameraScreenState extends State<CropCameraScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
-                      onPressed: _isSubmitting ? null : () => _pickImage(ImageSource.camera),
+                      onPressed:
+                          _isSubmitting ? null : () => _pickImage(ImageSource.camera),
                       icon: const Icon(Icons.camera_alt),
                       label: const Text('Take Photo'),
                       style: OutlinedButton.styleFrom(
@@ -400,7 +421,8 @@ class _CropCameraScreenState extends State<CropCameraScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
-                      onPressed: _isSubmitting ? null : () => _pickImage(ImageSource.gallery),
+                      onPressed:
+                          _isSubmitting ? null : () => _pickImage(ImageSource.gallery),
                       icon: const Icon(Icons.photo_library),
                       label: const Text('Choose from Gallery'),
                       style: OutlinedButton.styleFrom(

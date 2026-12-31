@@ -1,12 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:agri_scan_mobile/screens/dashboard_screen.dart';
+import 'package:agri_scan_mobile/services/robot_communication_interface.dart';
+import 'package:agri_scan_mobile/services/simulator_robot_communication.dart';
+
+class MockRobotCommunication implements RobotCommunicationInterface {
+  @override
+  Future<void> connect() async {}
+
+  @override
+  Future<void> disconnect() async {}
+
+  @override
+  Future<bool> isConnected() async => true;
+
+  @override
+  Future<CommandResponse> sendMovementCommand(MovementDirection direction) async {
+    throw CommandRejectedError('Not implemented in mock');
+  }
+
+  @override
+  Future<ImageCaptureResult> requestCameraCapture() async {
+    throw ImageCaptureError('Not implemented in mock');
+  }
+
+  @override
+  Future<PumpResponse> requestPumpControl(bool on) async {
+    throw CommandRejectedError('Not implemented in mock');
+  }
+
+  @override
+  Stream<RobotTelemetry> subscribeToTelemetry() => Stream.empty();
+
+  @override
+  Stream<DiseaseEvent> subscribeToDiseaseEvents() => Stream.empty();
+}
 
 void main() {
   group('DashboardScreen', () {
+    final mockRobotCommunication = MockRobotCommunication();
+
     testWidgets('renders all seven sections', (WidgetTester tester) async {
       await tester.pumpWidget(
-        MaterialApp(home: DashboardScreen()),
+        MaterialApp(home: DashboardScreen(robotCommunication: mockRobotCommunication)),
       );
 
       // Verify all section titles are present
@@ -20,7 +56,7 @@ void main() {
 
     testWidgets('displays AgriScan themed header', (WidgetTester tester) async {
       await tester.pumpWidget(
-        MaterialApp(home: DashboardScreen()),
+        MaterialApp(home: DashboardScreen(robotCommunication: mockRobotCommunication)),
       );
 
       expect(find.text('AgriScan'), findsOneWidget);
@@ -28,7 +64,7 @@ void main() {
 
     testWidgets('shows -- for temperature and humidity values', (WidgetTester tester) async {
       await tester.pumpWidget(
-        MaterialApp(home: DashboardScreen()),
+        MaterialApp(home: DashboardScreen(robotCommunication: mockRobotCommunication)),
       );
 
       expect(find.text('—'), findsAtLeast(2));
@@ -36,7 +72,7 @@ void main() {
 
     testWidgets('displays unavailable robot/drone status', (WidgetTester tester) async {
       await tester.pumpWidget(
-        MaterialApp(home: DashboardScreen()),
+        MaterialApp(home: DashboardScreen(robotCommunication: mockRobotCommunication)),
       );
 
       expect(find.text('Unavailable'), findsOneWidget);
@@ -44,7 +80,7 @@ void main() {
 
     testWidgets('shows scan crop image button', (WidgetTester tester) async {
       await tester.pumpWidget(
-        MaterialApp(home: DashboardScreen()),
+        MaterialApp(home: DashboardScreen(robotCommunication: mockRobotCommunication)),
       );
 
       expect(find.text('Scan Crop Image'), findsOneWidget);

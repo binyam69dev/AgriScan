@@ -1,14 +1,64 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:agri_scan_mobile/theme.dart';
 import 'package:agri_scan_mobile/widgets/agri_scan_header.dart';
+import 'package:agri_scan_mobile/services/robot_communication_interface.dart';
 
-/// Robot / Drone Monitoring screen — Phase 7.
+/// Robot / Drone Monitoring screen — Phase 5.
 ///
-/// Displays a simulation-only monitoring interface. All values are
-/// simulated and clearly labeled. No hardware integration exists.
-/// No telemetry, movement, or camera data is real or fabricated as real.
-class RobotDroneMonitoringScreen extends StatelessWidget {
-  const RobotDroneMonitoringScreen({super.key});
+/// Displays live telemetry from the simulated ESP32/ESP32-CAM hardware.
+/// All values are simulated and clearly labeled. No hardware integration exists.
+class RobotDroneMonitoringScreen extends StatefulWidget {
+  final RobotCommunicationInterface robotCommunication;
+
+  const RobotDroneMonitoringScreen({
+    super.key,
+    required this.robotCommunication,
+  });
+
+  @override
+  State<RobotDroneMonitoringScreen> createState() => _RobotDroneMonitoringScreenState();
+}
+
+class _RobotDroneMonitoringScreenState extends State<RobotDroneMonitoringScreen> {
+  StreamSubscription<RobotTelemetry>? _telemetrySubscription;
+  RobotTelemetry? _telemetry;
+
+  /// Connection status text derived from the latest telemetry.
+  String get _connectionStatusText => _telemetry?.connectionStatus ?? 'Disconnected';
+
+  /// Status color based on robot status.
+  Color get _robotStatusColor {
+    switch (_telemetry?.robotStatus) {
+      case 'moving':
+        return agriScanPrimaryGreen;
+      case 'spraying':
+        return Colors.amber;
+      case 'error':
+        return Colors.red;
+      default:
+        return Colors.grey;
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.robotCommunication.connect();
+    _telemetrySubscription = widget.robotCommunication.subscribeToTelemetry().listen((telemetry) {
+      if (!mounted) return;
+      setState(() {
+        _telemetry = telemetry;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _telemetrySubscription?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -59,15 +109,26 @@ class RobotDroneMonitoringScreen extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             _StatusCard(
-              title: 'Robot',
-              statusText: 'Simulated',
-              statusColor: Colors.amber,
+              title: 'Connection',
+              statusText: _connectionStatusText,
+              statusColor: _telemetry?.connectionStatus == 'connected' ? Colors.green : Colors.amber,
               statusDescription:
-                  'Not connected to physical hardware.',
+                  'Connected to simulated ESP32-CAM via local simulator.',
               details: [
-                'Connection: Simulated',
-                'Mode: Idle',
-                'Last update: —',
+                'Connection: $_connectionStatusText',
+                'Mode: Simulation',
+                'Last update: ${_telemetry?.timestamp ?? '—'}',
+              ],
+            ),
+            const SizedBox(height: 16),
+            _StatusCard(
+              title: 'Robot',
+              statusText: _telemetry?.robotStatus ?? '—',
+              statusColor: _robotStatusColor,
+              statusDescription: 'Simulated robot status.',
+              details: [
+                'Connection: $_connectionStatusText',
+                'Last inspection: ${_telemetry?.lastInspectionLocation ?? '—'}',
               ],
             ),
             const SizedBox(height: 16),
@@ -78,7 +139,7 @@ class RobotDroneMonitoringScreen extends StatelessWidget {
               statusDescription:
                   'Not connected to physical hardware.',
               details: [
-                'Connection: Simulated',
+                'Connection: $_connectionStatusText',
                 'Mode: Idle',
                 'Last update: —',
               ],
@@ -86,11 +147,11 @@ class RobotDroneMonitoringScreen extends StatelessWidget {
             const SizedBox(height: 16),
             _StatusCard(
               title: 'Battery',
-              statusText: 'Simulated',
+              statusText: '${_telemetry?.batteryLevel?.toStringAsFixed(0)}%',
               statusColor: agriScanPrimaryGreen,
               statusDescription: 'Simulated value only.',
               details: [
-                'Level: 85%',
+                'Level: ${_telemetry?.batteryLevel?.toStringAsFixed(0)}%',
                 'Source: Simulation',
               ],
             ),
@@ -164,9 +225,7 @@ class _StatusCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: statusColor.withOpacity(0.15),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: statusColor.withOpacity(0.5),
-                    ),
+                    border: Border.all(color: statusColor.withOpacity(0.5)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -251,9 +310,7 @@ class _CameraPlaceholderCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: agriScanAccentGreen.withOpacity(0.3),
-                ),
+                border: Border.all(color: agriScanAccentGreen.withOpacity(0.3)),
               ),
               child: const Center(
                 child: Column(
@@ -443,7 +500,7 @@ class _EmergencyStopCard extends StatelessWidget {
                   size: 20,
                   color: Colors.red,
                 ),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 Text(
                   'Emergency Stop',
                   style: TextStyle(

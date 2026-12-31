@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:agri_scan_mobile/theme.dart';
 import 'package:agri_scan_mobile/screens/dashboard_screen.dart';
@@ -6,6 +8,10 @@ import 'package:agri_scan_mobile/screens/prediction_results_screen.dart';
 import 'package:agri_scan_mobile/screens/prediction_history_screen.dart';
 import 'package:agri_scan_mobile/screens/robot_drone_monitoring_screen.dart';
 import 'package:agri_scan_mobile/screens/settings_screen.dart';
+import 'package:agri_scan_mobile/services/notification_service.dart';
+import 'package:agri_scan_mobile/services/robot_communication_interface.dart';
+import 'package:agri_scan_mobile/services/simulator_robot_communication.dart';
+import 'package:agri_scan_mobile/models/prediction_response.dart';
 
 class AgriScanApp extends StatelessWidget {
   const AgriScanApp({super.key});
@@ -66,6 +72,7 @@ class AgriScanApp extends StatelessWidget {
           type: BottomNavigationBarType.fixed,
         ),
       ),
+      navigatorKey: NotificationService.navigatorKey,
       home: const AgriScanHome(),
     );
   }
@@ -84,15 +91,63 @@ class AgriScanHome extends StatefulWidget {
 
 class _AgriScanHomeState extends State<AgriScanHome> {
   int _selectedIndex = 0;
+  late final RobotCommunicationInterface robotCommunication;
+  late final List<Widget> _screens;
 
-  final List<Widget> _screens = const [
-    DashboardScreen(),
-    CropCameraScreen(),
-    PredictionResultsScreen(),
-    PredictionHistoryScreen(),
-    RobotDroneMonitoringScreen(),
-    SettingsScreen(),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    robotCommunication = SimulatorRobotCommunication();
+    _screens = [
+      DashboardScreen(robotCommunication: robotCommunication),
+      CropCameraScreen(robotCommunication: robotCommunication),
+      PredictionResultsScreen(),
+      PredictionHistoryScreen(),
+      RobotDroneMonitoringScreen(robotCommunication: robotCommunication),
+      SettingsScreen(),
+    ];
+    _setupNotificationTapHandler();
+  }
+
+  @override
+  void dispose() {
+    robotCommunication.disconnect();
+    super.dispose();
+  }
+
+  /// Registers the notification tap handler so that tapping a prediction
+  /// notification navigates to the corresponding result screen.
+  void _setupNotificationTapHandler() {
+    NotificationService.instance.setOnNotificationTap((payload) {
+      if (payload == null) {
+        _navigateToHistory();
+        return;
+      }
+      try {
+        final data = jsonDecode(payload) as Map<String, dynamic>;
+        final prediction = PredictionResponse.fromJson(data);
+        if (prediction != null) {
+          NotificationService.navigatorKey.currentState?.push(
+            MaterialPageRoute(
+              builder: (_) => PredictionResultsScreen(prediction: prediction),
+            ),
+          );
+        } else {
+          _navigateToHistory();
+        }
+      } catch (_) {
+        _navigateToHistory();
+      }
+    });
+  }
+
+  void _navigateToHistory() {
+    NotificationService.navigatorKey.currentState?.push(
+      MaterialPageRoute(
+        builder: (_) => const PredictionHistoryScreen(),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

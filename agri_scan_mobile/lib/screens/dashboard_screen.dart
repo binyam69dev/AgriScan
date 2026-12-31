@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:agri_scan_mobile/theme.dart';
 import 'package:agri_scan_mobile/widgets/agri_scan_header.dart';
 import 'package:agri_scan_mobile/screens/crop_camera_screen.dart';
+import 'package:agri_scan_mobile/screens/prediction_history_screen.dart';
+import 'package:agri_scan_mobile/services/robot_communication_interface.dart';
 
 /// AgriScan mobile dashboard — Phase 2.
 ///
@@ -9,7 +11,12 @@ import 'package:agri_scan_mobile/screens/crop_camera_screen.dart';
 /// All sections are UI placeholders. No live sensor data, hardware telemetry,
 /// AI predictions, or backend integration is implemented.
 class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key});
+  final RobotCommunicationInterface robotCommunication;
+
+  const DashboardScreen({
+    super.key,
+    required this.robotCommunication,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +39,7 @@ class DashboardScreen extends StatelessWidget {
               onScanPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) => const CropCameraScreen(),
+                    builder: (_) => CropCameraScreen(robotCommunication: robotCommunication),
                   ),
                 );
               },
@@ -535,28 +542,48 @@ class NotificationsPreviewSection extends StatelessWidget {
                   ),
                 ),
                 TextButton(
-                  onPressed: null,
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const PredictionHistoryScreen(),
+                      ),
+                    );
+                  },
                   child: const Text('View all'),
                 ),
               ],
             ),
             const SizedBox(height: 12),
             _NotificationItem(
-              title: 'Sample notification',
-              subtitle: 'This is sample UI content only — not a real monitoring event.',
+              title: 'Prediction Notifications',
+              subtitle: 'View your prediction history and results.',
               time: '—',
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const PredictionHistoryScreen(),
+                  ),
+                );
+              },
             ),
             const Divider(height: 1),
             _NotificationItem(
-              title: 'No real alerts',
-              subtitle: 'Notification service not connected.',
+              title: 'Notification Service',
+              subtitle: 'Local notifications for completed crop predictions.',
               time: '—',
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const PredictionHistoryScreen(),
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'Sample content for layout only.',
+                'Tap any item to open prediction history.',
                 style: TextStyle(
                   fontSize: 12,
                   color: agriScanDarkGreen.withOpacity(0.7),
@@ -574,11 +601,13 @@ class _NotificationItem extends StatelessWidget {
   final String title;
   final String subtitle;
   final String time;
+  final VoidCallback? onTap;
 
   const _NotificationItem({
     required this.title,
     required this.subtitle,
     required this.time,
+    this.onTap,
   });
 
   @override
@@ -595,6 +624,7 @@ class _NotificationItem extends StatelessWidget {
         style: TextStyle(fontSize: 12, color: agriScanDarkGreen.withOpacity(0.7)),
       ),
       trailing: Text(time, style: TextStyle(fontSize: 11, color: agriScanDarkGreen.withOpacity(0.5))),
+      onTap: onTap,
     );
   }
 }
