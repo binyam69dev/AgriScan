@@ -57,6 +57,53 @@ enum MovementDirection {
   stop,
 }
 
+/// Result of an inspection request sent to the ESP8266 controller.
+class InspectionResult {
+  /// Whether the inspection request was accepted by the controller.
+  final bool accepted;
+  /// The inspection ID assigned by the ESP8266 controller, or null if rejected.
+  final int? inspectionId;
+  /// The current inspection state: 'idle', 'requested', 'capturing',
+  /// 'predicting', 'completed', 'failed', or 'error'.
+  final String state;
+  /// Human-readable status message.
+  final String message;
+
+  InspectionResult({
+    required this.accepted,
+    this.inspectionId,
+    required this.state,
+    required this.message,
+  });
+}
+
+/// Status of an active or completed inspection.
+class InspectionStatus {
+  /// The inspection ID assigned by the ESP8266 controller.
+  final int inspectionId;
+  /// The current inspection state.
+  final String state;
+  /// Whether an inspection is currently active.
+  final bool active;
+  /// The prediction result, if the inspection has completed with valid results.
+  final PredictionResponse? prediction;
+
+  InspectionStatus({
+    required this.inspectionId,
+    required this.state,
+    required this.active,
+    this.prediction,
+  });
+}
+
+/// Error thrown when inspection communication fails.
+class InspectionError implements Exception {
+  final String message;
+  InspectionError(this.message);
+  @override
+  String toString() => 'InspectionError: $message';
+}
+
 /// Response to a movement command sent to the robot.
 class CommandResponse {
   final MovementDirection command;
@@ -140,12 +187,16 @@ class RobotTelemetry {
   final String connectionStatus;
   /// `'idle'`, `'moving'`, `'spraying'`, or `'error'`.
   final String robotStatus;
-  /// Battery level from 0 to 100.
-  final double batteryLevel;
-  /// `'on'` or `'off'`.
-  final String pumpState;
-  final bool leftMotorActive;
-  final bool rightMotorActive;
+  /// Battery level from 0 to 100. Null when not available (e.g., Phase 3
+  /// hardware does not report battery).
+  final double? batteryLevel;
+  /// `'on'` or `'off'`. Null when not available (e.g., Phase 3 hardware
+  /// does not report pump state).
+  final String? pumpState;
+  /// Left motor active state. Null when not available.
+  final bool? leftMotorActive;
+  /// Right motor active state. Null when not available.
+  final bool? rightMotorActive;
   final String lastInspectionLocation;
   /// Last prediction result from the API, if any.
   final PredictionResponse? lastPrediction;
@@ -153,20 +204,27 @@ class RobotTelemetry {
   final DiseaseEvent? lastDiseaseEvent;
   /// Whether the robot controller is currently in autonomous mode.
   final bool autonomousMode;
+  /// Last movement direction issued to the robot, if known.
+  ///
+  /// Derived from the controller's current direction. May be null when no
+  /// movement command has been issued or when the direction cannot be
+  /// determined from the available telemetry contract.
+  final MovementDirection? movementDirection;
   /// ISO 8601 telemetry timestamp.
   final String timestamp;
 
   RobotTelemetry({
     required this.connectionStatus,
     required this.robotStatus,
-    required this.batteryLevel,
-    required this.pumpState,
-    required this.leftMotorActive,
-    required this.rightMotorActive,
+    this.batteryLevel,
+    this.pumpState,
+    this.leftMotorActive,
+    this.rightMotorActive,
     required this.lastInspectionLocation,
     this.lastPrediction,
     this.lastDiseaseEvent,
     required this.autonomousMode,
+    this.movementDirection,
     required this.timestamp,
   });
 }
@@ -204,11 +262,29 @@ abstract class RobotCommunicationInterface {
   /// autonomous mode does not disconnect Flutter from the controller.
   Future<void> stopAutonomousMode();
 
+  /// Request an emergency stop from the controller.
+  ///
+  /// The controller must stop both motors and the pump, and maintain
+  /// the emergency-stop latch until an explicit safe reset. Flutter
+  /// cannot guarantee a physical stop without controller confirmation.
+  Future<void> emergencyStop();
+
   /// Subscribe to live telemetry updates.
   Stream<RobotTelemetry> subscribeToTelemetry();
 
   /// Subscribe to robot-generated disease events.
   Stream<DiseaseEvent> subscribeToDiseaseEvents();
+
+  /// Request an inspection from the ESP8266 controller.
+  ///
+  /// The ESP8266 validates the request, assigns a unique inspection ID, and
+  /// triggers ESP32-CAM image capture. Rejected if an inspection is already
+  /// active.
+  Future<InspectionResult> requestInspection();
+
+  /// Retrieve the current inspection status and prediction result from the
+  /// ESP8266 controller.
+  Future<InspectionStatus> getInspectionStatus();
 
   /// Releases all Flutter communication resources.
   ///

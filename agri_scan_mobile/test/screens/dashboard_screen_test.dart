@@ -26,10 +26,23 @@ class MockRobotCommunication implements RobotCommunicationInterface {
   Future<void> stopAutonomousMode() async {}
 
   @override
+  Future<void> emergencyStop() async {}
+
+  @override
   Stream<RobotTelemetry> subscribeToTelemetry() => Stream.empty();
 
   @override
   Stream<DiseaseEvent> subscribeToDiseaseEvents() => Stream.empty();
+
+  @override
+  Future<InspectionResult> requestInspection() async {
+    throw InspectionError('Not implemented in mock');
+  }
+
+  @override
+  Future<InspectionStatus> getInspectionStatus() async {
+    throw InspectionError('Not implemented in mock');
+  }
 
   @override
   void dispose() {}

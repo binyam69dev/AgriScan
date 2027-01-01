@@ -73,6 +73,7 @@ class RobotController {
   bool _pumpState = false;
   bool _isShutdown = false;
   bool _isInspecting = false;
+  bool _emergencyStopped = false;
   MovementDirection? _currentDirection;
   String _connectionStatus = 'disconnected';
   String _lastInspectionLocation = 'Location_1';
@@ -83,7 +84,6 @@ class RobotController {
   bool _lastPredictionIsUncertain = false;
 
   // Treatment status: 'idle', 'authorized', 'active', 'completed'.
-  String _treatmentStatus = 'idle';
 
   // -------------------------------------------------------------------------
   // Controller-owned broadcast streams — source of truth for telemetry/events.
@@ -152,6 +152,18 @@ class RobotController {
   /// Whether autonomous mode is currently active.
   bool get isAutonomous => _isAutonomous;
 
+  /// Returns the latest prediction result from the controller, or null if
+  /// no prediction has been produced yet.
+  PredictionResponse? getLatestPrediction() {
+    if (_lastPredictionLabel == 'none') return null;
+    return PredictionResponse(
+      label: _lastPredictionLabel,
+      confidence: _lastPredictionConfidence,
+      provider: 'simulator',
+      isUncertain: _lastPredictionIsUncertain,
+    );
+  }
+
   /// Whether the controller has been shut down.
   bool get isShutdown => _isShutdown;
 
@@ -173,10 +185,14 @@ class RobotController {
   /// Requests the controller to start autonomous operation.
   ///
   /// Starts the inspection cycle timer and disease event timer.
-  /// Rejects if already active or if the controller is shut down.
+  /// Rejects if already active, if the controller is shut down, or if
+  /// emergency stop is active.
   void startAutonomousMode() {
     if (_isShutdown) {
       throw StateError('Controller has been shut down.');
+    }
+    if (_emergencyStopped) {
+      throw RobotControllerError('Emergency stop is active. Safe reset required.');
     }
     if (_isAutonomous) {
       throw RobotControllerError('Autonomous mode is already active.');
@@ -200,6 +216,26 @@ class RobotController {
     _stopInspectionTimer();
     _stopDiseaseEventTimer();
     _deactivatePump();
+    _emitTelemetry();
+  }
+
+  /// Requests an emergency stop from the controller.
+  ///
+  /// Stops both motors and the pump, and maintains the emergency-stop
+  /// latch until an explicit safe reset. No automatic restart.
+  void emergencyStop() {
+    if (_isShutdown) {
+      throw StateError('Controller has been shut down.');
+    }
+
+    _isAutonomous = false;
+    _stopInspectionTimer();
+    _stopDiseaseEventTimer();
+    _deactivatePump();
+
+    // Maintain emergency-stop latch - no automatic restart.
+    _emergencyStopped = true;
+
     _emitTelemetry();
   }
 
@@ -352,15 +388,12 @@ class RobotController {
       // Stages 6-8: Pump control.
       if (treatAuthorized) {
         _activatePump();
-        _treatmentStatus = 'active';
       } else {
-        _treatmentStatus = 'idle';
       }
 
       // Stage 9: Complete treatment cycle — safely deactivate pump.
       if (treatAuthorized) {
         _deactivatePump();
-        _treatmentStatus = 'completed';
       }
 
       // Stage 10: Publish telemetry and disease events.
@@ -466,6 +499,7 @@ class RobotController {
           : null,
       lastDiseaseEvent: null,
       autonomousMode: _isAutonomous,
+      movementDirection: _currentDirection,
       timestamp: DateTime.now().toIso8601String(),
     );
   }
@@ -525,19 +559,6 @@ class RobotController {
         _pendingDiseaseEvents.removeFirst();
       }
       _pendingDiseaseEvents.addLast(event);
-    }
-  }
-
-  /// Flushes all buffered disease events to subscribers.
-  ///
-  /// Called when a new subscriber connects. Events are delivered in FIFO
-  /// order and removed from the buffer so they are not delivered again.
-  void _flushBufferedDiseaseEvents() {
-    while (_pendingDiseaseEvents.isNotEmpty) {
-      final event = _pendingDiseaseEvents.removeFirst();
-      if (!_diseaseEventController.isClosed) {
-        _diseaseEventController.add(event);
-      }
     }
   }
 

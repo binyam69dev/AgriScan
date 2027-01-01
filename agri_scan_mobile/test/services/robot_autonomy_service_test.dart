@@ -1,9 +1,7 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:agri_scan_mobile/services/robot_communication_interface.dart';
-import 'package:agri_scan_mobile/services/api_service.dart';
 import 'package:agri_scan_mobile/services/robot_autonomy_service.dart';
 import 'package:agri_scan_mobile/models/robot_workflow_state.dart';
 import 'package:agri_scan_mobile/models/prediction_response.dart';
@@ -34,6 +32,9 @@ class MockRobotCommunication implements RobotCommunicationInterface {
   Future<void> stopAutonomousMode() async {}
 
   @override
+  Future<void> emergencyStop() async {}
+
+  @override
   Stream<RobotTelemetry> subscribeToTelemetry() => Stream.empty();
 
   @override
@@ -42,20 +43,34 @@ class MockRobotCommunication implements RobotCommunicationInterface {
   @override
   void dispose() {}
 
+  @override
+  Future<InspectionResult> requestInspection() async {
+    return InspectionResult(
+      accepted: true,
+      inspectionId: 1,
+      state: 'completed',
+      message: 'Simulated inspection completed',
+    );
+  }
+
+  @override
+  Future<InspectionStatus> getInspectionStatus() async {
+    return InspectionStatus(
+      inspectionId: 1,
+      state: 'completed',
+      active: false,
+      prediction: PredictionResponse(
+        label: 'healthy',
+        confidence: 0.9,
+        provider: 'simulator',
+        isUncertain: false,
+      ),
+    );
+  }
+
   bool _isConnected = false;
 
   void setConnected(bool value) => _isConnected = value;
-}
-
-class MockApiService extends ApiService {
-  final Future<ApiResult<PredictionResponse>> Function(File) handler;
-
-  MockApiService({required this.handler}) : super();
-
-  @override
-  Future<ApiResult<PredictionResponse>> predictImage(File imageFile) async {
-    return handler(imageFile);
-  }
 }
 
 void main() {
@@ -67,15 +82,6 @@ void main() {
 
         final service = RobotAutonomyService(
           robotCommunication: mockRobot,
-          apiService: MockApiService(
-            handler: (file) async =>
-                ApiSuccess(PredictionResponse(
-                  label: 'healthy',
-                  confidence: 0.9,
-                  provider: 'keras',
-                  isUncertain: false,
-                )),
-          ),
         );
 
         expect(service.currentState, WorkflowState.idle);
@@ -83,28 +89,20 @@ void main() {
       });
     });
 
-    group('Simulator-internal capture', () {
-      test('Returns error since Flutter does not request capture', () async {
+    group('Inspection workflow', () {
+      test('Successful inspection returns prediction result', () async {
         final mockRobot = MockRobotCommunication();
         mockRobot.setConnected(true);
 
         final service = RobotAutonomyService(
           robotCommunication: mockRobot,
-          apiService: MockApiService(
-            handler: (file) async =>
-                ApiSuccess(PredictionResponse(
-                  label: 'healthy',
-                  confidence: 0.9,
-                  provider: 'keras',
-                  isUncertain: false,
-                )),
-          ),
         );
 
         final result = await service.runAutonomousInspection();
 
-        expect(result.state, WorkflowState.error);
-        expect(result.error, contains('simulator-internal'));
+        expect(result.state, WorkflowState.completed);
+        expect(result.prediction, isNotNull);
+        expect(result.prediction!.label, 'healthy');
         expect(result.treatmentAvailable, isFalse);
         expect(result.movementAvailable, isFalse);
         expect(result.timestamp, isNotNull);
@@ -118,15 +116,6 @@ void main() {
 
         final service = RobotAutonomyService(
           robotCommunication: mockRobot,
-          apiService: MockApiService(
-            handler: (file) async =>
-                ApiSuccess(PredictionResponse(
-                  label: 'healthy',
-                  confidence: 0.9,
-                  provider: 'keras',
-                  isUncertain: false,
-                )),
-          ),
         );
 
         final result = await service.runAutonomousInspection();
@@ -138,21 +127,12 @@ void main() {
     });
 
     group('Duplicate invocation', () {
-      test('Is rejected', () async {
+      test('Is rejected while inspection is in progress', () async {
         final mockRobot = MockRobotCommunication();
         mockRobot.setConnected(true);
 
         final service = RobotAutonomyService(
           robotCommunication: mockRobot,
-          apiService: MockApiService(
-            handler: (file) async =>
-                ApiSuccess(PredictionResponse(
-                  label: 'healthy',
-                  confidence: 0.9,
-                  provider: 'keras',
-                  isUncertain: false,
-                )),
-          ),
         );
 
         final future1 = service.runAutonomousInspection();
@@ -162,7 +142,7 @@ void main() {
         expect(result2.error, contains('Workflow already running'));
 
         final result1 = await future1;
-        expect(result1.state, WorkflowState.error);
+        expect(result1.state, WorkflowState.completed);
       });
     });
 
@@ -173,15 +153,6 @@ void main() {
 
         final service = RobotAutonomyService(
           robotCommunication: mockRobot,
-          apiService: MockApiService(
-            handler: (file) async =>
-                ApiSuccess(PredictionResponse(
-                  label: 'healthy',
-                  confidence: 0.9,
-                  provider: 'keras',
-                  isUncertain: false,
-                )),
-          ),
         );
 
         final result = await service.runAutonomousInspection();
@@ -195,45 +166,28 @@ void main() {
 
         final service = RobotAutonomyService(
           robotCommunication: mockRobot,
-          apiService: MockApiService(
-            handler: (file) async =>
-                ApiSuccess(PredictionResponse(
-                  label: 'diseased',
-                  confidence: 0.95,
-                  provider: 'keras',
-                  isUncertain: false,
-                )),
-          ),
         );
 
         final result = await service.runAutonomousInspection();
 
         expect(result.treatmentAvailable, isFalse);
-        expect(result.decision, isNull);
+        expect(result.decision, isNotNull);
+        expect(result.decision!.treatmentAllowed, isFalse);
       });
     });
 
     group('State after workflow', () {
-      test('Returns to idle after error', () async {
+      test('Returns to completed after successful inspection', () async {
         final mockRobot = MockRobotCommunication();
         mockRobot.setConnected(true);
 
         final service = RobotAutonomyService(
           robotCommunication: mockRobot,
-          apiService: MockApiService(
-            handler: (file) async =>
-                ApiSuccess(PredictionResponse(
-                  label: 'healthy',
-                  confidence: 0.9,
-                  provider: 'keras',
-                  isUncertain: false,
-                )),
-          ),
         );
 
         await service.runAutonomousInspection();
 
-        expect(service.currentState, WorkflowState.error);
+        expect(service.currentState, WorkflowState.completed);
         expect(service.isRunning, isFalse);
       });
     });

@@ -79,9 +79,52 @@ class SimulatorRobotCommunication implements RobotCommunicationInterface {
   @override
   Future<void> stopAutonomousMode() async {
     if (_isDisposed) {
-      throw StateError('Communication adapter has been disposed.');
+      throw RobotCommunicationError('Communication adapter has been disposed.');
     }
     _controller.stopAutonomousMode();
+  }
+
+  /// Request an emergency stop from the controller.
+  ///
+  /// Delegates to the controller's emergency stop handling.
+  @override
+  Future<void> emergencyStop() async {
+    if (_isDisposed) {
+      throw RobotCommunicationError('Communication adapter has been disposed.');
+    }
+    _controller.emergencyStop();
+  }
+
+  @override
+  Future<InspectionResult> requestInspection() async {
+    if (_isDisposed) {
+      throw StateError('Communication adapter has been disposed.');
+    }
+
+    // Simulator-based inspection: delegate to the controller's internal
+    // autonomous inspection cycle. Returns a simulated inspection result.
+    final prediction = _controller.getLatestPrediction();
+    return InspectionResult(
+      accepted: true,
+      inspectionId: 1,
+      state: 'completed',
+      message: 'Simulated inspection completed',
+    );
+  }
+
+  @override
+  Future<InspectionStatus> getInspectionStatus() async {
+    if (_isDisposed) {
+      throw StateError('Communication adapter has been disposed.');
+    }
+
+    final prediction = _controller.getLatestPrediction();
+    return InspectionStatus(
+      inspectionId: 1,
+      state: 'completed',
+      active: false,
+      prediction: prediction,
+    );
   }
 
   @override
