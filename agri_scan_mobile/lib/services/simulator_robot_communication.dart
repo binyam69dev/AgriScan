@@ -1,219 +1,130 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
-import 'package:flutter/services.dart';
-import 'package:agri_scan_mobile/models/prediction_response.dart';
 import 'package:agri_scan_mobile/services/robot_communication_interface.dart';
+import 'package:agri_scan_mobile/services/robot_controller.dart';
 
-class RobotCommunicationError implements Exception {
-  final String message;
-  RobotCommunicationError(this.message);
-  @override
-  String toString() => 'RobotCommunicationError: $message';
-}
-
-class RobotNotConnectedError extends RobotCommunicationError {
-  RobotNotConnectedError([String? message]) : super(message ?? 'Robot is not connected.');
-}
-
-class CommandRejectedError extends RobotCommunicationError {
-  CommandRejectedError([String? message]) : super(message ?? 'Command was rejected by the robot.');
-}
-
-class CommandTimeoutError extends RobotCommunicationError {
-  CommandTimeoutError([String? message]) : super(message ?? 'Command timed out.');
-}
-
-class StreamFailureError extends RobotCommunicationError {
-  StreamFailureError([String? message]) : super(message ?? 'Telemetry or disease-event stream failed.');
-}
-
-class ImageCaptureError extends RobotCommunicationError {
-  ImageCaptureError([String? message]) : super(message ?? 'Image capture failed.');
-}
-
-class _SimulatorTimeouts {
-  static const Duration connectionDelay = Duration(seconds: 10);
-  static const Duration imageCaptureTimeout = Duration(seconds: 10);
-  static const Duration commandTimeout = Duration(seconds: 5);
-  static const Duration reconnectionInterval = Duration(seconds: 5);
-  static const int maxReconnectionAttempts = 3;
-}
-
-const String _testFixtureAsset = 'assets/images/simulator_fixture.png';
-
-enum _ConnectionState {
-  disconnected,
-  connecting,
-  connected,
-  error,
-}
-
+/// Flutter-facing robot communication adapter.
+///
+/// Wraps a [RobotController] and exposes it through the
+/// [RobotCommunicationInterface] contract. The adapter is responsible for
+/// Flutter communication lifecycle only:
+/// - connect() / disconnect() / isConnected()
+/// - Forwarding supervisory commands to the controller
+/// - Exposing telemetry and disease-event streams
+///
+/// The adapter does NOT own autonomous operation. The controller continues
+/// autonomous inspection independently of Flutter connectivity and
+/// communication-adapter disposal.
+///
+/// Adapter disposal closes adapter-owned resources but does NOT stop the
+/// controller. Controller shutdown is a separate, explicit lifecycle
+/// operation performed on the controller itself.
 class SimulatorRobotCommunication implements RobotCommunicationInterface {
-  _ConnectionState _state = _ConnectionState.disconnected;
-  int _connectionAttempt = 0;
-  StreamController<RobotTelemetry>? _telemetryController;
-  Timer? _telemetryTimer;
-  Timer? _connectionTimer;
-  Completer<void>? _connectionCompleter;
-  MovementDirection? _currentDirection;
+  /// The controller this adapter communicates with.
+  ///
+  /// Owned externally (e.g., by the app shell). The adapter does not
+  /// create or destroy the controller.
+  final RobotController _controller;
+
+  /// Whether this adapter has been disposed.
+  ///
+  /// After disposal, all adapter methods throw [StateError].
+  bool _isDisposed = false;
+
+  /// Creates a communication adapter for the given controller.
+  ///
+  /// The controller must already exist; the adapter does not create it.
+  /// This allows the controller to outlive any single adapter instance,
+  /// supporting reconnection through a new adapter.
+  SimulatorRobotCommunication({required RobotController controller})
+      : _controller = controller;
+
+  // -------------------------------------------------------------------------
+  // Communication lifecycle (adapter-owned)
+  // -------------------------------------------------------------------------
 
   @override
   Future<void> connect() async {
-    if (_state == _ConnectionState.connected) return;
-    if (_state == _ConnectionState.connecting) return;
-
-    final int attempt = ++_connectionAttempt;
-    _state = _ConnectionState.connecting;
-    _connectionTimer?.cancel();
-    _connectionCompleter?.complete();
-
-    _connectionCompleter = Completer<void>();
-    _connectionTimer = Timer(_SimulatorTimeouts.connectionDelay, () {
-      _connectionTimer = null;
-      if (attempt == _connectionAttempt && _state == _ConnectionState.connecting) {
-        _state = _ConnectionState.connected;
-        _startTelemetryTimer();
-      }
-      _connectionCompleter?.complete();
-      _connectionCompleter = null;
-    });
-
-    await _connectionCompleter!.future;
+    if (_isDisposed) {
+      throw StateError('Communication adapter has been disposed.');
+    }
+    _controller.setConnected(true);
   }
 
   @override
   Future<void> disconnect() async {
-    _connectionTimer?.cancel();
-    _connectionTimer = null;
-    _connectionCompleter?.complete();
-    _connectionCompleter = null;
-    ++_connectionAttempt;
-    _state = _ConnectionState.disconnected;
-    _stopTelemetryTimer();
+    if (_isDisposed) {
+      throw StateError('Communication adapter has been disposed.');
+    }
+    // Detach Flutter communication channel. The controller keeps running
+    // autonomously; disconnect() does not stop autonomous operation.
+    _controller.setConnected(false);
   }
 
   @override
-  Future<bool> isConnected() async => _state == _ConnectionState.connected;
+  Future<bool> isConnected() async => _controller.isConnected;
+
+  // -------------------------------------------------------------------------
+  // Supervisory commands (delegated to controller)
+  // -------------------------------------------------------------------------
+
+  @override
+  Future<void> startAutonomousMode() async {
+    if (_isDisposed) {
+      throw StateError('Communication adapter has been disposed.');
+    }
+    _controller.startAutonomousMode();
+  }
+
+  @override
+  Future<void> stopAutonomousMode() async {
+    if (_isDisposed) {
+      throw StateError('Communication adapter has been disposed.');
+    }
+    _controller.stopAutonomousMode();
+  }
+
+  @override
+  Future<CommandResponse> sendMovementCommand(MovementDirection direction) {
+    if (_isDisposed) {
+      throw StateError('Communication adapter has been disposed.');
+    }
+    return _controller.sendMovementCommand(direction);
+  }
+
+  // -------------------------------------------------------------------------
+  // Stream subscriptions (delegated to controller)
+  // -------------------------------------------------------------------------
 
   @override
   Stream<RobotTelemetry> subscribeToTelemetry() {
-    _telemetryController ??= StreamController<RobotTelemetry>.broadcast();
-    if (_state == _ConnectionState.connected && _telemetryTimer == null) {
-      _startTelemetryTimer();
+    if (_isDisposed) {
+      throw StateError('Communication adapter has been disposed.');
     }
-    return _telemetryController!.stream;
+    return _controller.subscribeToTelemetry();
   }
 
   @override
-  Future<CommandResponse> sendMovementCommand(MovementDirection direction) async {
-    if (_state != _ConnectionState.connected) {
-      throw RobotNotConnectedError('Cannot send movement command: not connected.');
+  Stream<DiseaseEvent> subscribeToDiseaseEvents() {
+    if (_isDisposed) {
+      throw StateError('Communication adapter has been disposed.');
     }
-
-    _currentDirection = direction;
-
-    final String robotStatus =
-        direction == MovementDirection.stop ? 'idle' : 'moving';
-
-    return CommandResponse(
-      command: direction,
-      status: 'accepted',
-      robotStatus: robotStatus,
-      timestamp: DateTime.now().toIso8601String(),
-    );
+    return _controller.subscribeToDiseaseEvents();
   }
 
+  // -------------------------------------------------------------------------
+  // Adapter disposal
+  // -------------------------------------------------------------------------
+
+  /// Releases adapter-owned communication resources.
+  ///
+  /// Closes adapter state and marks the adapter as disposed. Stops the
+  /// controller's telemetry timer but does NOT stop autonomous operation.
+  /// Controller shutdown is a separate operation performed on the
+  /// controller itself.
   @override
-  Future<ImageCaptureResult> requestCameraCapture() async {
-    if (_state != _ConnectionState.connected) {
-      throw RobotNotConnectedError('Cannot capture image: not connected.');
-    }
-
-    final int attempt = ++_connectionAttempt;
-
-    try {
-      await Future.delayed(_SimulatorTimeouts.imageCaptureTimeout);
-
-      if (attempt != _connectionAttempt) {
-        throw ImageCaptureError('Capture was invalidated by disconnect.');
-      }
-
-      final ByteData fixtureData = await rootBundle.load(_testFixtureAsset);
-      if (fixtureData.lengthInBytes == 0) {
-        throw ImageCaptureError('Test fixture image is empty: $_testFixtureAsset');
-      }
-
-      final bytes = fixtureData.buffer.asUint8List();
-      final base64Data = base64Encode(bytes);
-
-      return ImageCaptureResult(
-        imageId: 'capture_${DateTime.now().millisecondsSinceEpoch}',
-        imageData: base64Data,
-        timestamp: DateTime.now().toIso8601String(),
-        location: 'Location_1',
-      );
-    } on ImageCaptureError {
-      rethrow;
-    } on RobotNotConnectedError {
-      rethrow;
-    } catch (e) {
-      throw ImageCaptureError('Image capture failed: $e');
-    }
-  }
-
-  @override
-  Future<PumpResponse> requestPumpControl(bool on) async {
-    if (_state != _ConnectionState.connected) {
-      throw RobotNotConnectedError('Cannot control pump: not connected.');
-    }
-    throw CommandRejectedError('Pump control is not implemented in Phase S3.');
-  }
-
-  @override
-  Stream<DiseaseEvent> subscribeToDiseaseEvents() => Stream<DiseaseEvent>.empty();
-
-  void _startTelemetryTimer() {
-    if (_telemetryTimer != null) return;
-    _telemetryTimer = Timer.periodic(
-      _SimulatorTimeouts.imageCaptureTimeout,
-      (_) => _emitTelemetry(),
-    );
-  }
-
-  void _stopTelemetryTimer() {
-    _telemetryTimer?.cancel();
-    _telemetryTimer = null;
-  }
-
-  void _emitTelemetry() {
-    if (_telemetryController?.isClosed == false) {
-      _telemetryController?.add(_generateTelemetry());
-    }
-  }
-
-  RobotTelemetry _generateTelemetry() {
-    final bool leftActive = _currentDirection == MovementDirection.left ||
-        _currentDirection == MovementDirection.forward;
-    final bool rightActive = _currentDirection == MovementDirection.right ||
-        _currentDirection == MovementDirection.forward;
-    final String robotStatus = _currentDirection == null ||
-        _currentDirection == MovementDirection.stop
-        ? 'idle'
-        : 'moving';
-
-    return RobotTelemetry(
-      connectionStatus: 'connected',
-      robotStatus: robotStatus,
-      batteryLevel: 85.0,
-      pumpState: 'off',
-      leftMotorActive: leftActive,
-      rightMotorActive: rightActive,
-      lastInspectionLocation: 'Location_1',
-      lastPrediction: null,
-      lastDiseaseEvent: null,
-      timestamp: DateTime.now().toIso8601String(),
-    );
+  void dispose() {
+    _isDisposed = true;
+    _controller.stopTelemetry();
   }
 }

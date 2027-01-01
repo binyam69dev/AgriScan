@@ -1,5 +1,53 @@
 import 'package:agri_scan_mobile/models/prediction_response.dart';
 
+/// Error thrown by the robot controller or communication adapter.
+class RobotCommunicationError implements Exception {
+  final String message;
+  RobotCommunicationError(this.message);
+  @override
+  String toString() => 'RobotCommunicationError: $message';
+}
+
+/// Error thrown when the controller is not connected.
+class RobotNotConnectedError implements Exception {
+  final String message;
+  RobotNotConnectedError(this.message);
+  @override
+  String toString() => 'RobotNotConnectedError: $message';
+}
+
+/// Error thrown when the controller rejects a command.
+class CommandRejectedError implements Exception {
+  final String message;
+  CommandRejectedError(this.message);
+  @override
+  String toString() => 'CommandRejectedError: $message';
+}
+
+/// Error thrown when a command times out.
+class CommandTimeoutError implements Exception {
+  final String message;
+  CommandTimeoutError(this.message);
+  @override
+  String toString() => 'CommandTimeoutError: $message';
+}
+
+/// Error thrown when a telemetry or disease-event stream fails.
+class StreamFailureError implements Exception {
+  final String message;
+  StreamFailureError(this.message);
+  @override
+  String toString() => 'StreamFailureError: $message';
+}
+
+/// Error thrown when image capture fails.
+class ImageCaptureError implements Exception {
+  final String message;
+  ImageCaptureError(this.message);
+  @override
+  String toString() => 'ImageCaptureError: $message';
+}
+
 /// Direction enum for robot movement commands.
 enum MovementDirection {
   forward,
@@ -103,6 +151,8 @@ class RobotTelemetry {
   final PredictionResponse? lastPrediction;
   /// Last robot-generated disease event, if any.
   final DiseaseEvent? lastDiseaseEvent;
+  /// Whether the robot controller is currently in autonomous mode.
+  final bool autonomousMode;
   /// ISO 8601 telemetry timestamp.
   final String timestamp;
 
@@ -116,6 +166,7 @@ class RobotTelemetry {
     required this.lastInspectionLocation,
     this.lastPrediction,
     this.lastDiseaseEvent,
+    required this.autonomousMode,
     required this.timestamp,
   });
 }
@@ -141,15 +192,30 @@ abstract class RobotCommunicationInterface {
   /// Send a movement command to the robot.
   Future<CommandResponse> sendMovementCommand(MovementDirection direction);
 
-  /// Request crop image capture.
-  Future<ImageCaptureResult> requestCameraCapture();
+  /// Request the controller to start autonomous operation.
+  ///
+  /// This is a supervisory request to the robot controller. The controller
+  /// owns the autonomous inspection loop; Flutter does not execute it.
+  Future<void> startAutonomousMode();
 
-  /// Request pump ON/OFF control.
-  Future<PumpResponse> requestPumpControl(bool on);
+  /// Request the controller to stop autonomous operation.
+  ///
+  /// This is a supervisory request to the robot controller. Stopping
+  /// autonomous mode does not disconnect Flutter from the controller.
+  Future<void> stopAutonomousMode();
 
   /// Subscribe to live telemetry updates.
   Stream<RobotTelemetry> subscribeToTelemetry();
 
   /// Subscribe to robot-generated disease events.
   Stream<DiseaseEvent> subscribeToDiseaseEvents();
+
+  /// Releases all Flutter communication resources.
+  ///
+  /// Called when the Flutter app is shutting down. Closes stream
+  /// controllers and cancels communication timers. Does not stop
+  /// controller-owned autonomous simulation state — that is owned by
+  /// the simulator implementation and persists independently of the
+  /// Flutter communication channel.
+  void dispose();
 }

@@ -9,6 +9,7 @@ import 'package:agri_scan_mobile/screens/prediction_history_screen.dart';
 import 'package:agri_scan_mobile/screens/robot_drone_monitoring_screen.dart';
 import 'package:agri_scan_mobile/screens/settings_screen.dart';
 import 'package:agri_scan_mobile/services/notification_service.dart';
+import 'package:agri_scan_mobile/services/robot_controller.dart';
 import 'package:agri_scan_mobile/services/robot_communication_interface.dart';
 import 'package:agri_scan_mobile/services/simulator_robot_communication.dart';
 import 'package:agri_scan_mobile/models/prediction_response.dart';
@@ -91,13 +92,15 @@ class AgriScanHome extends StatefulWidget {
 
 class _AgriScanHomeState extends State<AgriScanHome> {
   int _selectedIndex = 0;
+  late final RobotController robotController;
   late final RobotCommunicationInterface robotCommunication;
   late final List<Widget> _screens;
 
   @override
   void initState() {
     super.initState();
-    robotCommunication = SimulatorRobotCommunication();
+    robotController = RobotController();
+    robotCommunication = SimulatorRobotCommunication(controller: robotController);
     _screens = [
       DashboardScreen(robotCommunication: robotCommunication),
       CropCameraScreen(robotCommunication: robotCommunication),
@@ -111,7 +114,8 @@ class _AgriScanHomeState extends State<AgriScanHome> {
 
   @override
   void dispose() {
-    robotCommunication.disconnect();
+    robotCommunication.dispose();
+    robotController.dispose();
     super.dispose();
   }
 

@@ -20,20 +20,19 @@ class MockRobotCommunication implements RobotCommunicationInterface {
   }
 
   @override
-  Future<ImageCaptureResult> requestCameraCapture() async {
-    throw ImageCaptureError('Not implemented in mock');
-  }
+  Future<void> startAutonomousMode() async {}
 
   @override
-  Future<PumpResponse> requestPumpControl(bool on) async {
-    throw CommandRejectedError('Not implemented in mock');
-  }
+  Future<void> stopAutonomousMode() async {}
 
   @override
   Stream<RobotTelemetry> subscribeToTelemetry() => Stream.empty();
 
   @override
   Stream<DiseaseEvent> subscribeToDiseaseEvents() => Stream.empty();
+
+  @override
+  void dispose() {}
 }
 
 void main() {
