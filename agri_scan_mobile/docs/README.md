@@ -50,7 +50,7 @@ No additional backend endpoints or communication protocols may be invented. Prot
 | Phase 2 | Manual AI Diagnosis | Implemented | Phase 1 |
 | Phase 3 | Robot Communication and Movement | Implemented | Phase 1, Phase 2 |
 | Phase 4 | Automatic Inspection | Implemented | Phase 1, Phase 2, Phase 3 |
-| Phase 5 | Automatic Spraying Supervision | Not started | Phase 1–4 |
+| Phase 5 | Automatic Spraying Supervision | Software complete; hardware unverified | Phase 1–4 |
 | Phase 6 | Telemetry and System Monitoring | Not started | Phase 1–4 |
 | Phase 7 | Full Integration and Delivery | Not started | Phase 1–6 |
 
@@ -90,15 +90,15 @@ Phases must be executed in numerical order: 1 → 2 → 3 → 4 → 5 → 6 → 
 
 | Phase | Implementation Status | Notes |
 |-------|----------------------|-------|
-| Phase 1 | Not started | Documentation only |
-| Phase 2 | Partially implemented | Manual diagnosis UI exists; Flutter integration incomplete |
-| Phase 3 | Partially implemented | `Esp32RobotCommunication` and `SimulatorRobotCommunication` exist; movement commands throw `UnsupportedError` |
-| Phase 4 | Not started | Inspection ID and status UI not implemented |
-| Phase 5 | Not started | Spraying supervision not implemented |
-| Phase 6 | Not started | Telemetry system monitoring not implemented |
-| Phase 7 | Not started | Full integration not started |
+| Phase 1 — Foundation and Architecture | Implemented | Flutter source complete; firmware integration unverified |
+| Phase 2 — Manual AI Diagnosis | Implemented | Flutter source complete; image validation and AI diagnosis documented |
+| Phase 3 — Robot Communication and Movement | Implemented; firmware integration unverified | Flutter adapters implemented; ESP-12E endpoints not implemented or verified |
+| Phase 4 — Automatic Inspection | Implemented; firmware integration unverified | Flutter inspection workflow complete; ESP-12E endpoints not implemented or verified |
+| Phase 5 — Automatic Spraying Supervision | Software complete; hardware unverified | Flutter-side spraying supervision implemented; ESP-12E endpoints not implemented or verified |
+| Phase 6 — Telemetry and System Monitoring | Not started | Telemetry system monitoring not implemented |
+| Phase 7 — Full Integration and Delivery | Not started | Full integration not started |
 
-Phases 1–4 have existing implementation reported in the source code. Phases 5–7 remain to be executed, subject to their individual audits and approval.
+Completed Flutter source code does not establish physical hardware validation. All ESP-12E firmware endpoints for Phases 3–5 remain unimplemented and unverified against physical hardware.
 
 ---
 

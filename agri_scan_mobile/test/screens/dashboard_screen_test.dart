@@ -45,6 +45,27 @@ class MockRobotCommunication implements RobotCommunicationInterface {
   }
 
   @override
+  Future<SprayingStatus> getSprayingStatus() async {
+    return SprayingStatus(
+      authorizationStatus: 'denied',
+      pumpState: 'off',
+      sprayingProgress: null,
+      completionStatus: 'completed',
+      errorMessage: null,
+      timestamp: DateTime.now().toIso8601String(),
+    );
+  }
+
+  @override
+  Future<PumpResponse> stopSpraying() async {
+    return PumpResponse(
+      action: 'stop',
+      pumpState: 'off',
+      timestamp: DateTime.now().toIso8601String(),
+    );
+  }
+
+  @override
   void dispose() {}
 }
 

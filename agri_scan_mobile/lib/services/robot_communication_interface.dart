@@ -156,6 +156,34 @@ class PumpResponse {
   });
 }
 
+/// Status of a spraying operation reported by the ESP-12E controller.
+///
+/// Flutter is supervisory only — this model represents controller-reported
+/// state, not state that Flutter independently determines or controls.
+class SprayingStatus {
+  /// Treatment authorization status: `'approved'`, `'denied'`, or `'pending'`.
+  final String authorizationStatus;
+  /// Pump state: `'on'` or `'off'`. Read-only from controller telemetry.
+  final String? pumpState;
+  /// Spraying progress: `'started'`, `'in-progress'`, `'complete'`, or null.
+  final String? sprayingProgress;
+  /// Completion status: `'completed'`, `'failed'`, `'error'`, or null.
+  final String? completionStatus;
+  /// Error or rejection message, if any.
+  final String? errorMessage;
+  /// ISO 8601 timestamp from the controller.
+  final String timestamp;
+
+  SprayingStatus({
+    required this.authorizationStatus,
+    this.pumpState,
+    this.sprayingProgress,
+    this.completionStatus,
+    this.errorMessage,
+    required this.timestamp,
+  });
+}
+
 /// Robot-generated disease event.
 class DiseaseEvent {
   final String eventId;
@@ -285,6 +313,18 @@ abstract class RobotCommunicationInterface {
   /// Retrieve the current inspection status and prediction result from the
   /// ESP8266 controller.
   Future<InspectionStatus> getInspectionStatus();
+
+  /// Retrieves the current spraying status from the ESP-12E controller.
+  ///
+  /// Returns controller-reported authorization, pump state, progress,
+  /// and completion information. Flutter is supervisory only.
+  Future<SprayingStatus> getSprayingStatus();
+
+  /// Sends a spraying-stop request to the ESP-12E controller.
+  ///
+  /// The controller evaluates and executes the request. Flutter does not
+  /// directly deactivate or control the pump.
+  Future<PumpResponse> stopSpraying();
 
   /// Releases all Flutter communication resources.
   ///

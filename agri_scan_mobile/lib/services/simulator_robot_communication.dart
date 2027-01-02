@@ -128,6 +128,22 @@ class SimulatorRobotCommunication implements RobotCommunicationInterface {
   }
 
   @override
+  Future<SprayingStatus> getSprayingStatus() async {
+    if (_isDisposed) {
+      throw RobotCommunicationError('Communication adapter has been disposed.');
+    }
+    return _controller.getSprayingStatus();
+  }
+
+  @override
+  Future<PumpResponse> stopSpraying() async {
+    if (_isDisposed) {
+      throw RobotCommunicationError('Communication adapter has been disposed.');
+    }
+    return _controller.stopSpraying();
+  }
+
+  @override
   Future<CommandResponse> sendMovementCommand(MovementDirection direction) {
     if (_isDisposed) {
       throw StateError('Communication adapter has been disposed.');

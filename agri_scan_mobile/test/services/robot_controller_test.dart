@@ -502,5 +502,76 @@ void main() {
         controller.dispose();
       });
     });
+
+    group('Spraying lifecycle', () {
+      test('Initial spraying status is idle, not completed', () {
+        final controller = RobotController();
+        final status = controller.getSprayingStatus();
+        expect(status.authorizationStatus, 'denied');
+        expect(status.pumpState, 'off');
+        expect(status.sprayingProgress, isNull);
+        expect(status.completionStatus, 'idle');
+        controller.dispose();
+      });
+
+      test('Spraying status is denied when no treatment is authorized', () {
+        final controller = RobotController();
+        controller.setConnected(true);
+        controller.startAutonomousMode();
+        // First cycle is 'healthy' (treat=false) → denied
+        final status = controller.getSprayingStatus();
+        expect(status.authorizationStatus, 'denied');
+        expect(status.completionStatus, 'denied');
+        expect(status.pumpState, 'off');
+        controller.dispose();
+      });
+
+      test('Spraying status is stopped after manual stop request', () async {
+        final controller = RobotController();
+        controller.setConnected(true);
+        controller.startAutonomousMode();
+        final response = await controller.stopSpraying();
+        expect(response.action, 'stop');
+        final status = controller.getSprayingStatus();
+        expect(status.completionStatus, 'stopped');
+        expect(status.pumpState, 'off');
+        controller.dispose();
+      });
+
+      test('Spraying status is stopped after emergency stop', () {
+        final controller = RobotController();
+        controller.setConnected(true);
+        controller.startAutonomousMode();
+        controller.emergencyStop();
+        final status = controller.getSprayingStatus();
+        expect(status.completionStatus, 'stopped');
+        expect(status.pumpState, 'off');
+        controller.dispose();
+      });
+
+      test('Spraying status is stopped after autonomous stop', () {
+        final controller = RobotController();
+        controller.setConnected(true);
+        controller.startAutonomousMode();
+        controller.stopAutonomousMode();
+        final status = controller.getSprayingStatus();
+        expect(status.completionStatus, 'stopped');
+        expect(status.pumpState, 'off');
+        controller.dispose();
+      });
+
+      test('Spraying status reports completed after authorized treatment cycle', () async {
+        final controller = RobotController(inspectionInterval: Duration(milliseconds: 50));
+        controller.setConnected(true);
+        controller.startAutonomousMode();
+        // Cycle 0: healthy → denied (runs immediately on startAutonomousMode)
+        // Cycle 1: diseased 0.92 → completed (after ~50ms timer)
+        await Future.delayed(Duration(milliseconds: 75));
+        final status = controller.getSprayingStatus();
+        expect(status.completionStatus, 'completed');
+        expect(status.authorizationStatus, 'approved');
+        controller.dispose();
+      });
+    });
   });
 }

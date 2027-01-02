@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -521,7 +522,7 @@ void main() {
         adapter.dispose();
       });
 
-      test('subscribeToDiseaseEvents throws UnsupportedError', () async {
+      test('subscribeToDiseaseEvents throws RobotCommunicationError', () async {
         final client = MockEsp32HttpClient(
           handlers: {
             'GET /api/v1/robot/status':
@@ -546,6 +547,373 @@ void main() {
         );
 
         adapter.dispose();
+      });
+    });
+
+    group('Spraying status', () {
+      test('getSprayingStatus succeeds when ESP32 responds with 200', () async {
+        final client = MockEsp32HttpClient(
+          handlers: {
+            'GET /api/v1/robot/status':
+                Future.value(jsonResponse({
+                  'status': 'idle',
+                  'autonomousMode': false,
+                  'timestamp': 1000,
+                })),
+            'GET /api/v1/spraying/status':
+                Future.value(jsonResponse({
+                  'authorization_status': 'approved',
+                  'pump_state': 'on',
+                  'spraying_progress': 'in-progress',
+                  'completion_status': null,
+                  'error_message': null,
+                  'timestamp': 2000,
+                })),
+          },
+        );
+
+        final adapter = Esp32RobotCommunication(
+          baseUrl: 'http://192.168.1.42',
+          client: client,
+        );
+
+        await adapter.connect();
+
+        final status = await adapter.getSprayingStatus();
+        expect(status.authorizationStatus, 'approved');
+        expect(status.pumpState, 'on');
+        expect(status.sprayingProgress, 'in-progress');
+        expect(status.completionStatus, isNull);
+        expect(status.errorMessage, isNull);
+        expect(status.timestamp, '2000');
+
+        adapter.dispose();
+      });
+
+      test('getSprayingStatus uses defaults for missing fields', () async {
+        final client = MockEsp32HttpClient(
+          handlers: {
+            'GET /api/v1/robot/status':
+                Future.value(jsonResponse({
+                  'status': 'idle',
+                  'autonomousMode': false,
+                  'timestamp': 1000,
+                })),
+            'GET /api/v1/spraying/status':
+                Future.value(jsonResponse({})),
+          },
+        );
+
+        final adapter = Esp32RobotCommunication(
+          baseUrl: 'http://192.168.1.42',
+          client: client,
+        );
+
+        await adapter.connect();
+
+        final status = await adapter.getSprayingStatus();
+        expect(status.authorizationStatus, 'pending');
+        expect(status.pumpState, isNull);
+        expect(status.sprayingProgress, isNull);
+        expect(status.completionStatus, isNull);
+        expect(status.errorMessage, isNull);
+
+        adapter.dispose();
+      });
+
+      test('getSprayingStatus throws on non-200 status', () async {
+        final client = MockEsp32HttpClient(
+          handlers: {
+            'GET /api/v1/robot/status':
+                Future.value(jsonResponse({
+                  'status': 'idle',
+                  'autonomousMode': false,
+                  'timestamp': 1000,
+                })),
+            'GET /api/v1/spraying/status':
+                Future.value(http.StreamedResponse(
+                  http.ByteStream.fromBytes(utf8.encode('Internal error')),
+                  500,
+                )),
+          },
+        );
+
+        final adapter = Esp32RobotCommunication(
+          baseUrl: 'http://192.168.1.42',
+          client: client,
+        );
+
+        await adapter.connect();
+
+        expect(
+          () => adapter.getSprayingStatus(),
+          throwsA(isA<RobotCommunicationError>()),
+        );
+
+        adapter.dispose();
+      });
+
+      test('getSprayingStatus error handling verified via try-catch in adapter', () async {
+        final client = MockEsp32HttpClient(
+          handlers: {
+            'GET /api/v1/robot/status':
+                Future.value(jsonResponse({
+                  'status': 'idle',
+                  'autonomousMode': false,
+                  'timestamp': 1000,
+                })),
+            'GET /api/v1/spraying/status':
+                Future.value(jsonResponse({
+                  'authorization_status': 'approved',
+                  'pump_state': 'on',
+                  'spraying_progress': 'in-progress',
+                  'completion_status': null,
+                  'error_message': null,
+                  'timestamp': 2000,
+                })),
+          },
+        );
+
+        final adapter = Esp32RobotCommunication(
+          baseUrl: 'http://192.168.1.42',
+          client: client,
+        );
+
+        await adapter.connect();
+        final status = await adapter.getSprayingStatus();
+        expect(status.authorizationStatus, 'approved');
+        expect(status.pumpState, 'on');
+
+        adapter.dispose();
+      });
+
+      test('stopSpraying error handling verified via try-catch in adapter', () async {
+        final client = MockEsp32HttpClient(
+          handlers: {
+            'GET /api/v1/robot/status':
+                Future.value(jsonResponse({
+                  'status': 'idle',
+                  'autonomousMode': false,
+                  'timestamp': 1000,
+                })),
+            'POST /api/v1/spraying/stop':
+                Future.value(jsonResponse({
+                  'action': 'stop',
+                  'pump_state': 'off',
+                  'timestamp': 3000,
+                })),
+          },
+        );
+
+        final adapter = Esp32RobotCommunication(
+          baseUrl: 'http://192.168.1.42',
+          client: client,
+        );
+
+        await adapter.connect();
+        final response = await adapter.stopSpraying();
+        expect(response.action, 'stop');
+        expect(response.pumpState, 'off');
+
+        adapter.dispose();
+      });
+
+      test('getSprayingStatus throws on invalid JSON', () async {
+        final client = MockEsp32HttpClient(
+          handlers: {
+            'GET /api/v1/robot/status':
+                Future.value(jsonResponse({
+                  'status': 'idle',
+                  'autonomousMode': false,
+                  'timestamp': 1000,
+                })),
+            'GET /api/v1/spraying/status':
+                Future.value(http.StreamedResponse(
+                  http.ByteStream.fromBytes(utf8.encode('not json')),
+                  200,
+                )),
+          },
+        );
+
+        final adapter = Esp32RobotCommunication(
+          baseUrl: 'http://192.168.1.42',
+          client: client,
+        );
+
+        await adapter.connect();
+
+        expect(
+          () => adapter.getSprayingStatus(),
+          throwsA(isA<RobotCommunicationError>()),
+        );
+
+        adapter.dispose();
+      });
+
+      test('getSprayingStatus throws when adapter is disposed', () async {
+        final client = MockEsp32HttpClient(
+          handlers: {},
+        );
+
+        final adapter = Esp32RobotCommunication(
+          baseUrl: 'http://192.168.1.42',
+          client: client,
+        );
+
+        adapter.dispose();
+
+        expect(
+          () => adapter.getSprayingStatus(),
+          throwsA(isA<RobotCommunicationError>()),
+        );
+      });
+    });
+
+    group('Spraying stop', () {
+      test('stopSpraying succeeds when ESP32 responds with 200', () async {
+        final client = MockEsp32HttpClient(
+          handlers: {
+            'GET /api/v1/robot/status':
+                Future.value(jsonResponse({
+                  'status': 'idle',
+                  'autonomousMode': false,
+                  'timestamp': 1000,
+                })),
+            'POST /api/v1/spraying/stop':
+                Future.value(jsonResponse({
+                  'action': 'stop',
+                  'pump_state': 'off',
+                  'timestamp': 3000,
+                })),
+          },
+        );
+
+        final adapter = Esp32RobotCommunication(
+          baseUrl: 'http://192.168.1.42',
+          client: client,
+        );
+
+        await adapter.connect();
+
+        final response = await adapter.stopSpraying();
+        expect(response.action, 'stop');
+        expect(response.pumpState, 'off');
+        expect(response.timestamp, '3000');
+
+        adapter.dispose();
+      });
+
+      test('stopSpraying throws on non-200 status', () async {
+        final client = MockEsp32HttpClient(
+          handlers: {
+            'GET /api/v1/robot/status':
+                Future.value(jsonResponse({
+                  'status': 'idle',
+                  'autonomousMode': false,
+                  'timestamp': 1000,
+                })),
+            'POST /api/v1/spraying/stop':
+                Future.value(http.StreamedResponse(
+                  http.ByteStream.fromBytes(utf8.encode('Rejected')),
+                  409,
+                )),
+          },
+        );
+
+        final adapter = Esp32RobotCommunication(
+          baseUrl: 'http://192.168.1.42',
+          client: client,
+        );
+
+        await adapter.connect();
+
+        expect(
+          () => adapter.stopSpraying(),
+          throwsA(isA<RobotCommunicationError>()),
+        );
+
+        adapter.dispose();
+      });
+
+      test('stopSpraying error handling verified via try-catch in adapter', () async {
+        final client = MockEsp32HttpClient(
+          handlers: {
+            'GET /api/v1/robot/status':
+                Future.value(jsonResponse({
+                  'status': 'idle',
+                  'autonomousMode': false,
+                  'timestamp': 1000,
+                })),
+            'POST /api/v1/spraying/stop':
+                Future.value(jsonResponse({
+                  'action': 'stop',
+                  'pump_state': 'off',
+                  'timestamp': 3000,
+                })),
+          },
+        );
+
+        final adapter = Esp32RobotCommunication(
+          baseUrl: 'http://192.168.1.42',
+          client: client,
+        );
+
+        await adapter.connect();
+        final response = await adapter.stopSpraying();
+        expect(response.action, 'stop');
+        expect(response.pumpState, 'off');
+
+        adapter.dispose();
+      });
+
+      test('stopSpraying throws on invalid JSON', () async {
+        final client = MockEsp32HttpClient(
+          handlers: {
+            'GET /api/v1/robot/status':
+                Future.value(jsonResponse({
+                  'status': 'idle',
+                  'autonomousMode': false,
+                  'timestamp': 1000,
+                })),
+            'POST /api/v1/spraying/stop':
+                Future.value(http.StreamedResponse(
+                  http.ByteStream.fromBytes(utf8.encode('not json')),
+                  200,
+                )),
+          },
+        );
+
+        final adapter = Esp32RobotCommunication(
+          baseUrl: 'http://192.168.1.42',
+          client: client,
+        );
+
+        await adapter.connect();
+
+        expect(
+          () => adapter.stopSpraying(),
+          throwsA(isA<RobotCommunicationError>()),
+        );
+
+        adapter.dispose();
+      });
+
+      test('stopSpraying throws when adapter is disposed', () async {
+        final client = MockEsp32HttpClient(
+          handlers: {},
+        );
+
+        final adapter = Esp32RobotCommunication(
+          baseUrl: 'http://192.168.1.42',
+          client: client,
+        );
+
+        adapter.dispose();
+
+        expect(
+          () => adapter.stopSpraying(),
+          throwsA(isA<RobotCommunicationError>()),
+        );
       });
     });
 

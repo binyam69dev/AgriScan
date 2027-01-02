@@ -262,6 +262,83 @@ class Esp32RobotCommunication implements RobotCommunicationInterface {
   }
 
   @override
+  Future<SprayingStatus> getSprayingStatus() async {
+    if (_isDisposed) {
+      throw RobotCommunicationError('Communication adapter has been disposed.');
+    }
+
+    try {
+      final response = await _get('/api/v1/spraying/status');
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+
+        return SprayingStatus(
+          authorizationStatus: decoded['authorization_status'] as String? ?? 'pending',
+          pumpState: decoded['pump_state'] as String?,
+          sprayingProgress: decoded['spraying_progress'] as String?,
+          completionStatus: decoded['completion_status'] as String?,
+          errorMessage: decoded['error_message'] as String?,
+          timestamp: _parseTimestamp(decoded['timestamp']),
+        );
+      } else {
+        throw RobotCommunicationError(
+          'Spraying status request failed with status ${response.statusCode}',
+        );
+      }
+    } catch (e) {
+      if (e is TimeoutException) {
+        throw CommandTimeoutError('Spraying status request failed: timeout');
+      } else if (e is SocketException) {
+        throw RobotCommunicationError('Spraying status request failed: connection refused');
+      } else if (e is http.ClientException) {
+        throw RobotCommunicationError('Spraying status request failed: client error');
+      } else if (e is FormatException) {
+        throw RobotCommunicationError('Spraying status request failed: invalid response format');
+      } else {
+        throw RobotCommunicationError('Spraying status request failed: unexpected error: $e');
+      }
+    }
+  }
+
+  @override
+  Future<PumpResponse> stopSpraying() async {
+    if (_isDisposed) {
+      throw RobotCommunicationError('Communication adapter has been disposed.');
+    }
+
+    try {
+      final response = await _post('/api/v1/spraying/stop');
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+
+        return PumpResponse(
+          action: decoded['action'] as String? ?? 'stop',
+          pumpState: decoded['pump_state'] as String? ?? 'off',
+          timestamp: _parseTimestamp(decoded['timestamp']),
+        );
+      } else {
+        throw RobotCommunicationError(
+          'Spraying stop request failed with status ${response.statusCode}',
+        );
+      }
+    } catch (e) {
+      if (e is TimeoutException) {
+        throw CommandTimeoutError('Spraying stop request failed: timeout');
+      } else if (e is SocketException) {
+        throw RobotCommunicationError('Spraying stop request failed: connection refused');
+      } else if (e is http.ClientException) {
+        throw RobotCommunicationError('Spraying stop request failed: client error');
+      } else if (e is FormatException) {
+        throw RobotCommunicationError('Spraying stop request failed: invalid response format');
+      } else {
+        throw RobotCommunicationError('Spraying stop request failed: unexpected error: $e');
+      }
+    }
+  }
+
+  @override
   Future<CommandResponse> sendMovementCommand(MovementDirection direction) {
     if (_isDisposed) {
       throw RobotCommunicationError('Communication adapter has been disposed.');
@@ -452,6 +529,15 @@ class Esp32RobotCommunication implements RobotCommunicationInterface {
     return _client.get(uri).timeout(timeout, onTimeout: () {
       throw TimeoutException('Request to $uri timed out');
     });
+  }
+
+  /// Parses a timestamp value that may be a String or int into a String.
+  ///
+  /// Returns the current ISO 8601 timestamp if the value is null or unparseable.
+  String _parseTimestamp(dynamic value) {
+    if (value == null) return DateTime.now().toIso8601String();
+    if (value is String) return value;
+    return value.toString();
   }
 
   /// Schedules a reconnection attempt after network loss.

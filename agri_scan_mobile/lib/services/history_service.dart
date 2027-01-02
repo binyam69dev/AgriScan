@@ -74,6 +74,30 @@ class HistoryService {
       );
 
       final existing = _getHistoryList();
+
+      // Prevent duplicate history records when status is polled repeatedly.
+      // If the most recent entry has the same label, confidence, provider,
+      // uncertainty status, source, and no image, skip saving.
+      final lastEntryJson = existing.isNotEmpty ? existing.first : null;
+      if (lastEntryJson != null) {
+        final lastLabel = lastEntryJson['label'] as String?;
+        final lastConfidence = lastEntryJson['confidence'] as num?;
+        final lastProvider = lastEntryJson['provider'] as String?;
+        final lastIsUncertain = lastEntryJson['is_uncertain'] as bool?;
+        final lastSource = lastEntryJson['source'] as String?;
+        final lastImagePath = lastEntryJson['image_path'] as String?;
+
+        if (lastLabel == label &&
+            lastConfidence == confidence &&
+            lastProvider == provider &&
+            lastIsUncertain == isUncertain &&
+            lastSource == source &&
+            lastImagePath == null &&
+            imageFile == null) {
+          return true; // Duplicate detected - skip saving
+        }
+      }
+
       existing.insert(0, entry.toJson());
 
       final jsonList = existing.map((e) => jsonEncode(e)).toList();

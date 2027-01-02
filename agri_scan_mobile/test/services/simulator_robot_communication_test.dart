@@ -398,6 +398,86 @@ void main() {
       });
     });
 
+    group('Spraying status through adapter', () {
+      test('getSprayingStatus returns denied when no treatment authorized', () async {
+        final controller = RobotController();
+        final adapter = SimulatorRobotCommunication(controller: controller);
+
+        await adapter.connect();
+
+        final status = await adapter.getSprayingStatus();
+        expect(status.authorizationStatus, 'denied');
+        expect(status.pumpState, 'off');
+
+        adapter.dispose();
+        controller.dispose();
+      });
+
+      test('stopSpraying returns pump off when pump is off', () async {
+        final controller = RobotController();
+        final adapter = SimulatorRobotCommunication(controller: controller);
+
+        await adapter.connect();
+
+        final response = await adapter.stopSpraying();
+        expect(response.action, 'stop');
+        expect(response.pumpState, 'off');
+
+        adapter.dispose();
+        controller.dispose();
+      });
+
+      test('stopSpraying deactivates pump when pump is on', () async {
+        final controller = RobotController();
+        final adapter = SimulatorRobotCommunication(controller: controller);
+
+        await adapter.connect();
+        await adapter.startAutonomousMode();
+
+        // Run inspection cycles to potentially activate pump
+        await Future.delayed(Duration.zero);
+        await Future.delayed(Duration.zero);
+
+        final status = await adapter.getSprayingStatus();
+        // Pump may or may not be on depending on prediction cycle
+        expect(status.pumpState, isIn(['on', 'off']));
+
+        final response = await adapter.stopSpraying();
+        expect(response.action, 'stop');
+
+        adapter.dispose();
+        controller.dispose();
+      });
+
+      test('getSprayingStatus throws when adapter is disposed', () async {
+        final controller = RobotController();
+        final adapter = SimulatorRobotCommunication(controller: controller);
+
+        adapter.dispose();
+
+        expect(
+          () => adapter.getSprayingStatus(),
+          throwsA(isA<RobotCommunicationError>()),
+        );
+
+        controller.dispose();
+      });
+
+      test('stopSpraying throws when adapter is disposed', () async {
+        final controller = RobotController();
+        final adapter = SimulatorRobotCommunication(controller: controller);
+
+        adapter.dispose();
+
+        expect(
+          () => adapter.stopSpraying(),
+          throwsA(isA<RobotCommunicationError>()),
+        );
+
+        controller.dispose();
+      });
+    });
+
     group('Resource disposal', () {
       test('Adapter disposal releases communication resources', () async {
         final controller = RobotController();

@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,7 +10,7 @@ import 'package:agri_scan_mobile/services/history_service.dart';
 import 'package:agri_scan_mobile/services/notification_service.dart';
 import 'package:agri_scan_mobile/models/robot_workflow_state.dart';
 
-/// Robot / Drone Monitoring screen — Phase 6.
+/// Robot / Drone Monitoring screen ΓÇö Phase 6.
 ///
 /// Displays live telemetry from the simulated ESP32/ESP32-CAM hardware.
 /// All values are simulated and clearly labeled. No hardware integration exists.
@@ -56,7 +56,7 @@ class _RobotDroneMonitoringScreenState extends State<RobotDroneMonitoringScreen>
   /// Minimum battery level considered critical.
   static const double _criticalBatteryThreshold = 10.0;
 
-  /// Inspection state — tracks whether an inspection is active.
+  /// Inspection state ΓÇö tracks whether an inspection is active.
   InspectionStatus? _inspectionStatus;
 
   /// Whether an inspection request is in flight.
@@ -67,6 +67,18 @@ class _RobotDroneMonitoringScreenState extends State<RobotDroneMonitoringScreen>
 
   /// Whether an emergency stop request is in flight.
   bool _isEmergencyStopping = false;
+
+  /// Whether a spraying-stop request is in flight.
+  bool _isStoppingSpraying = false;
+
+  /// Whether spraying history has already been saved for the current cycle.
+  bool _sprayingHistorySaved = false;
+
+  /// Latest spraying status reported by the controller.
+  SprayingStatus? _sprayingStatus;
+
+  /// Error message from a failed spraying operation.
+  String? _sprayingError;
 
   /// Robot autonomy service for running inspections.
   RobotAutonomyService? _autonomyService;
@@ -165,7 +177,7 @@ class _RobotDroneMonitoringScreenState extends State<RobotDroneMonitoringScreen>
 
   /// Pump status from read-only telemetry.
   String get _pumpStatusText {
-    if (_telemetry == null) return '—';
+    if (_telemetry == null) return 'ΓÇö';
     return _telemetry!.pumpState == 'on' ? 'On' : 'Off';
   }
 
@@ -174,9 +186,41 @@ class _RobotDroneMonitoringScreenState extends State<RobotDroneMonitoringScreen>
     return _telemetry!.pumpState == 'on' ? Colors.amber : agriScanPrimaryGreen;
   }
 
+  /// Treatment authorization status text from spraying status.
+  String get _authorizationStatusText {
+    if (_sprayingStatus == null) return '—';
+    return _sprayingStatus!.authorizationStatus;
+  }
+
+  Color get _authorizationStatusColor {
+    if (_sprayingStatus == null) return Colors.grey;
+    switch (_sprayingStatus!.authorizationStatus) {
+      case 'approved':
+        return Colors.amber;
+      case 'denied':
+        return Colors.red;
+      case 'pending':
+        return Colors.blue;
+      default:
+        return Colors.grey;
+    }
+  }
+
+  /// Spraying progress text from controller-reported status.
+  String get _sprayingProgressText {
+    if (_sprayingStatus == null) return '—';
+    return _sprayingStatus!.sprayingProgress ?? '—';
+  }
+
+  /// Spraying completion status text from controller-reported status.
+  String get _sprayingCompletionText {
+    if (_sprayingStatus == null) return '—';
+    return _sprayingStatus!.completionStatus ?? '—';
+  }
+
   /// Battery status text with safe handling of unavailable readings.
   String get _batteryStatusText {
-    if (_telemetry == null || _telemetry!.batteryLevel == null) return '—';
+    if (_telemetry == null || _telemetry!.batteryLevel == null) return 'ΓÇö';
     final level = _telemetry!.batteryLevel!;
     if (level < 0 || level > 100) return 'Invalid';
     return '${level.toStringAsFixed(0)}%';
@@ -277,8 +321,8 @@ class _RobotDroneMonitoringScreenState extends State<RobotDroneMonitoringScreen>
 
   /// Request an inspection from the ESP8266 controller via ESP32-CAM capture.
   ///
-  /// Runs the full inspection workflow: request capture → upload to Flask →
-  /// receive prediction → forward to ESP8266 → save to history.
+  /// Runs the full inspection workflow: request capture ΓåÆ upload to Flask ΓåÆ
+  /// receive prediction ΓåÆ forward to ESP8266 ΓåÆ save to history.
   Future<void> _runInspection() async {
     if (_isInspecting) return;
 
@@ -362,6 +406,83 @@ class _RobotDroneMonitoringScreenState extends State<RobotDroneMonitoringScreen>
     }
   }
 
+  /// Refreshes spraying status from the controller.
+  Future<void> _refreshSprayingStatus() async {
+    try {
+      final status = await widget.robotCommunication.getSprayingStatus();
+      if (!mounted) return;
+      setState(() {
+        _sprayingStatus = status;
+        _sprayingError = null;
+        // Reset history flag when spraying is no longer in a completed state,
+        // so a new spraying cycle can be recorded.
+        if (status.completionStatus != 'completed') {
+          _sprayingHistorySaved = false;
+        }
+      });
+
+      // Save successful completed spraying to history with source: 'robot'.
+      // Prevent duplicates and never save failed/incomplete operations.
+      if (status.authorizationStatus == 'approved' &&
+          status.completionStatus == 'completed' &&
+          !_sprayingHistorySaved &&
+          _historyService != null &&
+          _inspectionStatus?.prediction != null) {
+        _sprayingHistorySaved = true;
+        final prediction = _inspectionStatus!.prediction!;
+        await _historyService!.savePrediction(
+          label: prediction.label!,
+          confidence: prediction.confidence,
+          provider: prediction.provider,
+          isUncertain: prediction.isUncertain,
+          imageFile: null,
+          source: 'robot',
+        );
+      }
+    } on Exception catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _sprayingError = 'Spraying status failed: $e';
+      });
+    }
+  }
+
+  /// Sends a spraying-stop request to the controller.
+  Future<void> _sendSprayingStop() async {
+    if (_isStoppingSpraying) return;
+
+    setState(() {
+      _isStoppingSpraying = true;
+      _sprayingError = null;
+    });
+
+    try {
+      final response = await widget.robotCommunication.stopSpraying();
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Spraying stop requested — pump: ${response.pumpState}'),
+          backgroundColor: Colors.amber,
+        ),
+      );
+
+      // Refresh status after stop to reflect controller-reported state
+      await _refreshSprayingStatus();
+    } on Exception catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _sprayingError = 'Spraying stop failed: $e';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isStoppingSpraying = false;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -397,7 +518,7 @@ class _RobotDroneMonitoringScreenState extends State<RobotDroneMonitoringScreen>
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Simulation mode — all values are simulated. '
+                      'Simulation mode ΓÇö all values are simulated. '
                       'No hardware integration.',
                       style: TextStyle(
                         fontSize: 13,
@@ -430,7 +551,7 @@ class _RobotDroneMonitoringScreenState extends State<RobotDroneMonitoringScreen>
                 'Mode: Simulation',
                 'Last update: ${_telemetry?.timestamp != null
                     ? _telemetry!.timestamp.substring(11, 19)
-                    : '—'}',
+                    : 'ΓÇö'}',
                 if (_isStale) 'Telemetry: STALE (no updates for ${_staleThreshold.inSeconds}s)',
               ],
             ),
@@ -438,12 +559,12 @@ class _RobotDroneMonitoringScreenState extends State<RobotDroneMonitoringScreen>
             // Robot Status
             _StatusCard(
               title: 'Robot',
-              statusText: _telemetry?.robotStatus ?? '—',
+              statusText: _telemetry?.robotStatus ?? 'ΓÇö',
               statusColor: _robotStatusColor,
               statusDescription: 'Simulated robot status.',
               details: [
                 'Connection: $_connectionStatusText',
-                'Last inspection: ${_telemetry?.lastInspectionLocation ?? '—'}',
+                'Last inspection: ${_telemetry?.lastInspectionLocation ?? 'ΓÇö'}',
                 'Autonomous: ${_telemetry?.autonomousMode == true ? 'Yes' : 'No'}',
               ],
             ),
@@ -474,6 +595,19 @@ class _RobotDroneMonitoringScreenState extends State<RobotDroneMonitoringScreen>
                 'Source: Controller telemetry (read-only)',
                 'Control: Controller-owned (autonomous only)',
               ],
+            ),
+            const SizedBox(height: 16),
+            // Spraying Status (controller-reported)
+            _SprayingStatusCard(
+              authorizationStatus: _authorizationStatusText,
+              authorizationColor: _authorizationStatusColor,
+              pumpState: _sprayingStatus?.pumpState ?? _telemetry?.pumpState ?? '—',
+              sprayingProgress: _sprayingProgressText,
+              completionStatus: _sprayingCompletionText,
+              error: _sprayingError,
+              isStopping: _isStoppingSpraying,
+              onStopSpraying: _sendSprayingStop,
+              onRefresh: _refreshSprayingStatus,
             ),
             const SizedBox(height: 16),
             // Inspection Status & Request
@@ -507,7 +641,7 @@ class _RobotDroneMonitoringScreenState extends State<RobotDroneMonitoringScreen>
               statusColor: Colors.amber,
               statusDescription: 'Simulated values only.',
               details: [
-                'Temperature: 22.5°C',
+                'Temperature: 22.5┬░C',
                 'Humidity: 45%',
                 'Source: Simulation',
               ],
@@ -522,7 +656,7 @@ class _RobotDroneMonitoringScreenState extends State<RobotDroneMonitoringScreen>
               details: [
                 'Connection: $_connectionStatusText',
                 'Mode: Idle',
-                'Last update: —',
+                'Last update: ΓÇö',
               ],
             ),
             const SizedBox(height: 24),
@@ -797,7 +931,7 @@ class _StatusCard extends StatelessWidget {
   }
 }
 
-/// Camera placeholder card — no live stream.
+/// Camera placeholder card ΓÇö no live stream.
 class _CameraPlaceholderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -844,7 +978,7 @@ class _CameraPlaceholderCard extends StatelessWidget {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      'Simulation only — no camera hardware.',
+                      'Simulation only ΓÇö no camera hardware.',
                       style: TextStyle(
                         fontSize: 12,
                         color: agriScanDarkGreen,
@@ -861,7 +995,7 @@ class _CameraPlaceholderCard extends StatelessWidget {
   }
 }
 
-/// Controls card — sends movement commands to the simulator.
+/// Controls card ΓÇö sends movement commands to the simulator.
 class _ControlsCard extends StatelessWidget {
   final VoidCallback? onForward;
   final VoidCallback? onBackward;
@@ -967,7 +1101,7 @@ class _ControlsCard extends StatelessWidget {
   }
 }
 
-/// Directional control button — disabled.
+/// Directional control button ΓÇö disabled.
 class _ControlButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onPressed;
@@ -1012,7 +1146,7 @@ class _StopButton extends StatelessWidget {
   }
 }
 
-/// Emergency stop card — sends emergency stop to the controller.
+/// Emergency stop card ΓÇö sends emergency stop to the controller.
 class _EmergencyStopCard extends StatelessWidget {
   final VoidCallback? onEmergencyStop;
   final bool isEmergencyStopping;
@@ -1088,7 +1222,7 @@ class _EmergencyStopCard extends StatelessWidget {
   }
 }
 
-/// Disclaimer card — prominent notice about simulation mode.
+/// Disclaimer card ΓÇö prominent notice about simulation mode.
 class _DisclaimerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -1142,7 +1276,7 @@ class _DisclaimerCard extends StatelessWidget {
 /// Inspection status and request card.
 ///
 /// Displays the current inspection state and allows requesting a new
-/// inspection via the ESP8266 controller → ESP32-CAM → Flask pipeline.
+/// inspection via the ESP8266 controller ΓåÆ ESP32-CAM ΓåÆ Flask pipeline.
 class _InspectionCard extends StatelessWidget {
   final InspectionStatus? inspectionStatus;
   final bool isInspecting;
@@ -1213,7 +1347,7 @@ class _InspectionCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  inspectionStatus?.inspectionId.toString() ?? '—',
+                  inspectionStatus?.inspectionId.toString() ?? 'ΓÇö',
                   style: const TextStyle(
                     fontSize: 14,
                     color: agriScanDarkGreen,
@@ -1233,7 +1367,7 @@ class _InspectionCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  inspectionStatus?.state ?? '—',
+                  inspectionStatus?.state ?? 'ΓÇö',
                   style: const TextStyle(
                     fontSize: 14,
                     color: agriScanDarkGreen,
@@ -1276,19 +1410,19 @@ class _InspectionCard extends StatelessWidget {
               const SizedBox(height: 8),
               _PredictionResultRow(
                 label: 'Label',
-                value: inspectionStatus!.prediction!.label ?? '—',
+                value: inspectionStatus!.prediction!.label ?? 'ΓÇö',
               ),
               const SizedBox(height: 8),
               _PredictionResultRow(
                 label: 'Confidence',
                 value: inspectionStatus!.prediction!.confidence != null
                     ? '${(inspectionStatus!.prediction!.confidence! * 100).toStringAsFixed(1)}%'
-                    : '—',
+                    : 'ΓÇö',
               ),
               const SizedBox(height: 8),
               _PredictionResultRow(
                 label: 'Provider',
-                value: inspectionStatus!.prediction!.provider ?? '—',
+                value: inspectionStatus!.prediction!.provider ?? 'ΓÇö',
               ),
               const SizedBox(height: 8),
               _PredictionResultRow(
@@ -1329,6 +1463,228 @@ class _PredictionResultRow extends StatelessWidget {
   final String value;
 
   const _PredictionResultRow({
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 120,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: agriScanDarkGreen.withOpacity(0.7),
+            ),
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: agriScanAccentGreen.withOpacity(0.3)),
+            ),
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: agriScanPrimaryGreen,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Spraying status card — displays controller-reported spraying information.
+///
+/// Flutter is supervisory only — this card displays state reported by the
+/// ESP-12E controller and provides a stop request button. Flutter does not
+/// directly control the pump.
+class _SprayingStatusCard extends StatelessWidget {
+  final String authorizationStatus;
+  final Color authorizationColor;
+  final String pumpState;
+  final String sprayingProgress;
+  final String completionStatus;
+  final String? error;
+  final bool isStopping;
+  final VoidCallback? onStopSpraying;
+  final VoidCallback? onRefresh;
+
+  const _SprayingStatusCard({
+    required this.authorizationStatus,
+    required this.authorizationColor,
+    required this.pumpState,
+    required this.sprayingProgress,
+    required this.completionStatus,
+    this.error,
+    this.isStopping = false,
+    this.onStopSpraying,
+    this.onRefresh,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Spraying Supervision',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: agriScanPrimaryGreen,
+                  ),
+                ),
+                if (isStopping)
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (error != null) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.red.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.red.withOpacity(0.5)),
+                ),
+                child: Text(
+                  'Error: $error',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Colors.red,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            Row(
+              children: [
+                const Text(
+                  'Authorization: ',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: agriScanDarkGreen,
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: authorizationColor.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: authorizationColor.withOpacity(0.5)),
+                  ),
+                  child: Text(
+                    authorizationStatus,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: authorizationColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            _SprayingDetailRow(label: 'Pump State', value: pumpState),
+            const SizedBox(height: 8),
+            _SprayingDetailRow(label: 'Spraying Progress', value: sprayingProgress),
+            const SizedBox(height: 8),
+            _SprayingDetailRow(label: 'Completion Status', value: completionStatus),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: isStopping ? null : onStopSpraying,
+                    icon: isStopping
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.stop),
+                    label: Text(
+                      isStopping ? 'Stopping Spraying...' : 'Request Spraying Stop',
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.amber,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: isStopping ? null : onRefresh,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Refresh Status'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: agriScanPrimaryGreen,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.amber.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.amber.withOpacity(0.5)),
+              ),
+              child: const Text(
+                'Spraying stop is a request to the ESP-12E controller. '
+                'The controller owns pump activation and safety. '
+                'Flutter does not directly control the pump.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.amber,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A single spraying detail row.
+class _SprayingDetailRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _SprayingDetailRow({
     required this.label,
     required this.value,
   });

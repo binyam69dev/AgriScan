@@ -78,6 +78,17 @@ class RobotController {
   String _connectionStatus = 'disconnected';
   String _lastInspectionLocation = 'Location_1';
 
+  /// Simulator spraying lifecycle state.
+  ///
+  /// Tracks the spraying lifecycle for accurate status reporting:
+  /// - 'idle': no spraying operation has started
+  /// - 'in-progress': spraying is actively underway (pump on)
+  /// - 'completed': spraying finished successfully
+  /// - 'stopped': spraying was stopped manually or by emergency stop
+  /// - 'denied': treatment authorization was denied
+  /// - 'failed': spraying operation failed
+  String _sprayingLifecycleState = 'idle';
+
   // Last prediction result from the simulated inspection cycle.
   String _lastPredictionLabel = 'none';
   double? _lastPredictionConfidence;
@@ -216,6 +227,7 @@ class RobotController {
     _stopInspectionTimer();
     _stopDiseaseEventTimer();
     _deactivatePump();
+    _sprayingLifecycleState = 'stopped';
     _emitTelemetry();
   }
 
@@ -235,6 +247,7 @@ class RobotController {
 
     // Maintain emergency-stop latch - no automatic restart.
     _emergencyStopped = true;
+    _sprayingLifecycleState = 'stopped';
 
     _emitTelemetry();
   }
@@ -387,13 +400,16 @@ class RobotController {
 
       // Stages 6-8: Pump control.
       if (treatAuthorized) {
+        _sprayingLifecycleState = 'in-progress';
         _activatePump();
       } else {
+        _sprayingLifecycleState = 'denied';
       }
 
       // Stage 9: Complete treatment cycle — safely deactivate pump.
       if (treatAuthorized) {
         _deactivatePump();
+        _sprayingLifecycleState = 'completed';
       }
 
       // Stage 10: Publish telemetry and disease events.
@@ -464,6 +480,54 @@ class RobotController {
   void _deactivatePump() {
     _pumpState = false;
     _emitTelemetry();
+  }
+
+  /// Returns the current spraying status from the controller.
+  ///
+  /// Flutter is supervisory only — this reflects controller state.
+  SprayingStatus getSprayingStatus() {
+    final String authorizationStatus = _isTreatmentAuthorized(
+      SimulatedPrediction(
+        label: _lastPredictionLabel,
+        confidence: _lastPredictionConfidence,
+        isUncertain: _lastPredictionIsUncertain,
+        isValid: _lastPredictionLabel != 'none',
+      ),
+    )
+        ? 'approved'
+        : 'denied';
+
+    final String? sprayingProgress =
+        _pumpState ? 'in-progress' : null;
+
+    return SprayingStatus(
+      authorizationStatus: authorizationStatus,
+      pumpState: _pumpState ? 'on' : 'off',
+      sprayingProgress: sprayingProgress,
+      completionStatus: _sprayingLifecycleState,
+      errorMessage: null,
+      timestamp: DateTime.now().toIso8601String(),
+    );
+  }
+
+  /// Sends a spraying-stop request to the controller.
+  ///
+  /// Deactivates the pump if active. The controller owns the execution.
+  Future<PumpResponse> stopSpraying() async {
+    if (_isShutdown) {
+      throw StateError('Controller has been shut down.');
+    }
+
+    if (_pumpState) {
+      _deactivatePump();
+    }
+    _sprayingLifecycleState = 'stopped';
+
+    return PumpResponse(
+      action: 'stop',
+      pumpState: _pumpState ? 'on' : 'off',
+      timestamp: DateTime.now().toIso8601String(),
+    );
   }
 
   // -------------------------------------------------------------------------
