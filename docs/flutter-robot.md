@@ -1,4 +1,4 @@
-# AgriScan Mobile — Phase 9: Flutter Robot Integration Roadmap
+# AgriScan Mobile — Phase 7: Flutter Robot Integration Roadmap
 
 **Repository:** `D:\PROJECTS\AgriScan`
 **Branch:** `backup/pre-flutter-development`
@@ -7,14 +7,14 @@
 
 ## Purpose and Scope
 
-This document outlines the roadmap for adding robot, drone, and camera hardware integration to the AgriScan Flutter mobile application (Phase 9).
+This document outlines the roadmap for adding robot, drone, and camera hardware integration to the AgriScan Flutter mobile application (Phase 7).
 
 The current Flutter mobile application provides a complete smart agriculture UI with:
 - Dashboard with environmental status, robot/drone monitoring, live crop view, robot/drone controls, crop health & prediction entry, and notifications
 - Crop camera screen with image capture/gallery selection and AI prediction submission
 - AI prediction results display (label, confidence, provider, uncertainty)
 - Prediction history with local storage
-- Robot/drone monitoring UI (simulation-only placeholder)
+- Robot/drone monitoring UI with live telemetry, health dashboard, emergency stop, spraying supervision, and notification state tracking
 - Settings screen with backend URL configuration and persistence
 - AgriScan green theme consistent with the AgriScan logo symbol
 
@@ -34,18 +34,16 @@ This document defines how the mobile app will evolve to communicate with AgriSca
 | Robot/drone monitoring UI (simulation-only) | `lib/screens/robot_drone_monitoring_screen.dart` |
 | Bottom navigation (Dashboard, Crop Camera, AI Prediction, History, Robot/Drone, Settings) | `lib/app.dart` |
 
-### Planned (Phase 9)
+### Planned (Phase 9) — Flutter Responsibilities
 
 | Capability | Description |
 |------------|-------------|
-| ESP32 / ESP32-CAM communication | Direct Wi-Fi communication from Flutter app to ESP32 hardware |
-| Image transfer from ESP32-CAM to Flutter | Receive crop images over Wi-Fi and display them |
-| Robot movement command transmission | Send directional commands (forward, backward, turn) to ESP32 |
-| Robot telemetry monitoring | Receive and display robot status, battery, operational state |
-| Robot/D drone status monitoring | Connection status, operational status (idle, moving, spraying, error) |
-| Robot/D drone control UI | Directional pad, Stop button, mode selector, speed slider |
-| Pump status monitoring | Display pump active/idle state via LED status |
-| Autonomous workflow coordination | Flutter receives robot-generated disease events and telemetry; Flutter does not orchestrate autonomous workflow |
+| Robot start/stop requests | Flutter requests autonomous robot start/stop via `startAutonomousMode()`/`stopAutonomousMode()`; controller executes autonomously |
+| Disease-event and alert notifications | Flutter receives robot-generated disease events and important alerts via `subscribeToDiseaseEvents()`; displays notifications |
+| Live robot status and movement monitoring | Flutter displays robot telemetry (status, battery, movement, pump state) via `subscribeToTelemetry()`; displays robot's current operating status |
+| Manual crop diagnosis (existing feature) | Flutter user selects an existing image file and submits it to `POST /api/predict`; result saved with `source: 'manual'` |
+| Supervised movement commands (permitted, controller-arbitrated) | Flutter sends permitted movement commands when autonomous mode is not active; controller rejects commands during autonomous operation |
+| Pump status monitoring (read-only) | Flutter displays pump state read-only from telemetry; Flutter does not control pump activation or deactivation |
 
 ## Development Phases
 
@@ -180,7 +178,7 @@ The AgriScan mobile application is a supervisory interface for the autonomous ro
 
 | Component | Responsibilities |
 |-----------|-----------------|
-| **Flutter Mobile App** | UI for monitoring and control; send permitted commands to ESP32; display telemetry; display prediction results; initiate manual crop diagnosis (user-selected image); settings configuration |
+| **Flutter Mobile App** | Request robot autonomous start/stop; display disease-event and alert notifications; display live robot status and movement telemetry; initiate manual crop diagnosis (user-selected image); display pump status read-only from telemetry |
 | **ESP32 / ESP32-CAM Firmware** | Camera capture; Wi-Fi communication; motor control; pump relay control; LED status indicators; button input; telemetry reporting; autonomous operation logic |
 | **Flask Backend** | `POST /api/predict` endpoint for image prediction; `GET /api/health` health check; optional robot command/telemetry endpoints (future) |
 | **AI Service** | Image preprocessing; AI model inference (Keras or mock); prediction result formatting |
@@ -208,7 +206,7 @@ The AgriScan mobile application is a supervisory interface for the autonomous ro
 | Risk | Mitigation |
 |------|------------|
 | Unintended robot movement | All movement commands require explicit user confirmation; emergency stop always accessible |
-| Unintended pesticide spraying | Manual pump activation requires explicit user confirmation; autonomous pump activation uses approved controller-side parameters; spray duration limited by ESP32 firmware timeout |
+| Unintended pesticide spraying | Pump activation and deactivation belong to the autonomous controller under its safety rules; Flutter displays pump state read-only from telemetry; spray duration limited by controller-side firmware timeout |
 | Robot runs away on communication loss | ESP32 firmware implements safe-stop on communication loss |
 | False positive disease detection | Human review of prediction results before manual spraying; autonomous spraying requires high confidence threshold |
 | Unauthorized access | Wi-Fi network security; device authentication (future phase) |
@@ -218,20 +216,19 @@ The AgriScan mobile application is a supervisory interface for the autonomous ro
 
 - **The Flutter mobile app is a supervisory interface, not a safety-critical controller.** All safety-critical decisions (emergency stop, spray duration limits, movement limits) must be implemented in ESP32 firmware.
 - **No real-time control dependency:** The Flutter app must not be required for robot safety. The ESP32 must operate safely and autonomously without Flutter connectivity.
-- **Pesticide safety:** Pesticide spraying must only occur with explicit user confirmation or within approved autonomous parameters. The Flutter app must clearly indicate when spraying is active.
+- **Pesticide safety:** Pesticide spraying occurs only within controller-approved autonomous parameters under controller-side safety rules. Flutter displays spraying status read-only from telemetry; Flutter has no direct pump authority.
 
 ## Responsibilities Summary
 
 | Component | Flutter Mobile | Flask Backend | AI Service | ESP32 Firmware |
 |-----------|---------------|---------------|------------|----------------|
-| Image capture | N/A (simulator-side) | Receives upload | Preprocessing | Captures image |
-| Image transmission | HTTP POST | Receives image | Preprocesses | Sends via HTTP |
-| AI prediction | Displays result | Routes request | Runs model | N/A |
-| Result display | Shows result | Returns result | Returns result | N/A |
-| Robot movement | Sends command | (Future: coordinates) | N/A | Executes movement |
-| Pump control | N/A (simulator-side) | (Future: coordinates) | N/A | Activates relay |
-| Telemetry | Displays status | (Future: stores) | N/A | Sends telemetry |
-| Connection | Manages connection | (Future: manages) | N/A | Maintains Wi-Fi |
+| Robot start/stop requests | Sends `startAutonomousMode()`/`stopAutonomousMode()` requests | (Future: coordinates) | N/A | Executes autonomously |
+| Disease-event and alert notifications | Displays robot-generated disease events and alerts | (Future: coordinates) | N/A | Generates and pushes events |
+| Live robot status and movement monitoring | Displays robot telemetry and movement status | (Future: stores) | N/A | Sends telemetry |
+| Manual crop diagnosis (existing feature) | Submits user-selected image to `POST /api/predict` | Receives upload | Preprocessing | N/A |
+| Pump status monitoring (read-only) | Displays pump state from telemetry | (Future: coordinates) | N/A | Activates relay |
+| Robot movement (supervised) | Sends permitted movement commands when autonomous mode is not active | (Future: coordinates) | N/A | Executes movement |
+| Connection | Manages communication channel | (Future: manages) | N/A | Maintains Wi-Fi |
 
 ## Appendix: File Locations
 

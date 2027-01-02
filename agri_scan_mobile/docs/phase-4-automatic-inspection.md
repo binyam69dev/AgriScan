@@ -81,13 +81,13 @@
 
 | Component | File | Status |
 |-----------|------|--------|
-| Robot/drone monitoring screen | `lib/screens/robot_drone_monitoring_screen.dart` | To be extended with inspection UI |
-| Inspection request button | `lib/screens/robot_drone_monitoring_screen.dart` | To be implemented |
-| Inspection ID display | `lib/screens/robot_drone_monitoring_screen.dart` | To be implemented |
-| Inspection state display | `lib/screens/robot_drone_monitoring_screen.dart` | To be implemented |
-| Progress indicator | `lib/screens/robot_drone_monitoring_screen.dart` | To be implemented |
-| Prediction result display | `lib/screens/robot_drone_monitoring_screen.dart` | To be implemented |
-| Error display | `lib/screens/robot_drone_monitoring_screen.dart` | To be implemented |
+| Robot/drone monitoring screen | `lib/screens/robot_drone_monitoring_screen.dart` | Implemented |
+| Inspection request button | `lib/screens/robot_drone_monitoring_screen.dart` | Implemented |
+| Inspection ID display | `lib/screens/robot_drone_monitoring_screen.dart` | Implemented |
+| Inspection state display | `lib/screens/robot_drone_monitoring_screen.dart` | Implemented |
+| Progress indicator | `lib/screens/robot_drone_monitoring_screen.dart` | Implemented |
+| Prediction result display | `lib/screens/robot_drone_monitoring_screen.dart` | Implemented |
+| Error display | `lib/screens/robot_drone_monitoring_screen.dart` | Implemented |
 
 ---
 

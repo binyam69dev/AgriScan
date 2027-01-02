@@ -220,18 +220,14 @@ and TLS.
 
 ## 7. Phase Boundaries
 
-Phase 3 implements only robot status and autonomous start/stop. The following
-are NOT implemented in this phase:
+Phase 3 implements robot status, autonomous start/stop, movement commands, spraying status and stop, and emergency stop. The following are NOT implemented in this phase:
 
 | Phase | Feature | Status |
 |-------|---------|--------|
-| Phase 4 | Robot movement commands | Not implemented (throws `UnsupportedError`) |
-| Phase 5 | Pump status monitoring | Pump state shown as `null` in telemetry |
-| Phase 6 | Disease events, battery telemetry | Not implemented (throws `UnsupportedError`) |
+| Phase 5 | Spraying status and stop | Implemented in Flutter; ESP-12E endpoint not implemented or verified |
+| Phase 6 | Telemetry fields (battery level, motor status, Wi-Fi, camera status) | Implemented in Flutter; ESP-12E endpoint not implemented or verified |
 
-The `RobotTelemetry` model has nullable fields for `batteryLevel`, `pumpState`,
-`leftMotorActive`, `rightMotorActive`, and `lastInspectionLocation`. The ESP32
-adapter sets these to `null` in Phase 3 — they are not fabricated.
+The `RobotTelemetry` model has nullable fields for `batteryLevel`, `pumpState`, `leftMotorActive`, `rightMotorActive`, and `lastInspectionLocation`. The ESP32 adapter sets these to `null` in Phase 3 — they are not fabricated.
 
 ## 8. Testing
 

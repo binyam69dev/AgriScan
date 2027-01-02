@@ -302,13 +302,13 @@ The following routes are **firmware responsibilities**. Flutter consumes them bu
 |-------|--------|
 | Phase 1 — Foundation and architecture | Flutter software complete |
 | Phase 2 — Manual AI diagnosis | Flutter software complete, validation limitation documented |
-| Phase 3 — Robot communication and movement | Flutter-side implementation complete, firmware integration unverified |
-| Phase 4 — Automatic inspection | Flutter-side implementation complete, firmware integration unverified |
-| Phase 5 — Automatic spraying supervision | Not started |
-| Phase 6 — Telemetry and system monitoring | Not started |
-| Phase 7 — Full integration and delivery | Not started |
+| Phase 3 — Robot communication and movement | Flutter software complete, firmware integration unverified |
+| Phase 4 — Automatic inspection | Flutter software complete, firmware integration unverified |
+| Phase 5 — Automatic spraying supervision | Flutter software complete; hardware unverified |
+| Phase 6 — Telemetry and system monitoring | Flutter software complete; hardware unverified |
+| Phase 7 — Full integration and delivery | Flutter software complete; hardware unverified |
 
-**Do not describe all phases as implemented.** Phases 1–4 have Flutter software implementation; Phases 5–7 are not started. Firmware integration and physical hardware validation remain pending.
+**Flutter software implementation complete across all seven phases.** Firmware integration and physical hardware validation remain pending.
 
 ---
 

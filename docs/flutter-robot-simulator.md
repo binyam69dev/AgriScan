@@ -13,7 +13,7 @@
 
 This document defines a comprehensive implementation specification for developing and testing all mandatory AgriScan Flutter robot functionality using a hardware-independent ESP32/ESP32-CAM simulator before physical hardware integration.
 
-The simulator enables Flutter development and testing of robot communication, camera capture, AI prediction integration, movement control, pump control, telemetry, notifications, and safety behavior without requiring physical ESP32 hardware, drive motors, motor drivers, an actual pump, or power supplies.
+The simulator enables Flutter development and testing of robot communication for three core Flutter responsibilities: (1) robot start/stop requests, (2) disease-event and alert notifications, and (3) live robot status and movement monitoring. The simulator also supports simulator-internal camera capture, AI prediction integration, movement control, pump control, and safety behavior without requiring physical ESP32 hardware, drive motors, motor drivers, an actual pump, or power supplies.
 
 ### Scope
 
@@ -109,7 +109,7 @@ The simulator is a **development and testing tool**, not a production component.
 
 | Component | Responsibility | Implementation Status |
 |-----------|---------------|----------------------|
-| Flutter UI screens | Display robot status, telemetry, controls; send permitted commands | UI placeholders exist; robot communication wiring not implemented |
+| Flutter UI screens | Request robot autonomous start/stop; display disease-event and alert notifications; display live robot status and movement telemetry; display manual crop diagnosis results | UI placeholders exist; robot communication wiring not implemented |
 | Robot Communication Service | Manage connection, send commands, receive telemetry, dispatch disease events | Not implemented |
 | Robot Communication Interface | Define contract between Flutter and ESP32 (simulator or real) | Not defined |
 | ESP32/ESP32-CAM Simulator | Simulate ESP32 hardware behavior: connection, camera, commands, telemetry | Not implemented |
@@ -157,7 +157,7 @@ In mobile control mode, Flutter sends permitted commands to the simulated ESP32 
 
 | Capability | Flutter Action | Simulated ESP32 Response |
 |------------|---------------|-------------------------|
-| Movement commands | Send directional commands (forward, backward, left, right, stop) | Execute movement simulation, update motor LEDs |
+| Movement commands (supervised) | Send permitted supervisory movement commands (forward, backward, left, right, stop) when autonomous mode is not active | Execute movement simulation if autonomous mode is not active; reject with controller reason if autonomous mode is active, update motor LEDs |
 | Image display | Display captured image and AI prediction result | Return image bytes and prediction data |
 | Status display | Display connection status and telemetry | Report robot status, battery, pump state, sensor readings |
 | Disease event review | Display robot-generated disease events from history | Log disease events with timestamp and source |
@@ -186,8 +186,8 @@ The Flutter robot communication service depends on a replaceable `RobotCommunica
 | `disconnect()` | Terminate connection | Flutter → Simulator | `Future<void> disconnect()` |
 | `isConnected()` | Check connection status | Flutter ← Simulator | `Future<bool> isConnected()` |
 | `sendMovementCommand(direction)` | Send movement command | Flutter → Simulator | `Future<CommandResponse> sendMovementCommand(MovementDirection direction)` |
-| `requestCameraCapture()` | Simulator-internal crop image capture (autonomous only) | Simulator internal | `Future<ImageCaptureResult> requestCameraCapture()` |
-| `requestPumpControl(on)` | Simulator-internal pump ON/OFF (autonomous only) | Simulator internal | `Future<PumpResponse> requestPumpControl(bool on)` |
+| `requestCameraCapture()` | Transitional: simulator-internal crop image capture (autonomous only); existing Flutter callers migrate to controller-owned capture; method slated for removal from public interface | Simulator internal | `Future<ImageCaptureResult> requestCameraCapture()` |
+| `requestPumpControl(on)` | Transitional: simulator-internal pump ON/OFF (autonomous only); zero Flutter callers; method slated for removal from public Flutter-facing interface | Simulator internal | `Future<PumpResponse> requestPumpControl(bool on)` |
 | `subscribeToTelemetry()` | Subscribe to live telemetry updates | Simulator → Flutter | `Stream<RobotTelemetry> subscribeToTelemetry()` |
 | `subscribeToDiseaseEvents()` | Subscribe to robot-generated disease events | Simulator → Flutter | `Stream<DiseaseEvent> subscribeToDiseaseEvents()` |
 | `startAutonomousMode()` | Request simulated robot begin autonomous operation | Flutter → Simulator | `Future<void> startAutonomousMode()` |
@@ -284,8 +284,8 @@ The simulator routes captured images through the AgriScan Flask backend API (`PO
 |-----------|--------|
 | Prediction `healthy`, confidence ≥ 0.80, `p_healthy` ≥ 0.50 | Continue movement to next inspection point |
 | Prediction `diseased`, confidence ≥ 0.80, `p_healthy` < 0.50 | Stop robot, activate pump for configured duration, then resume |
-| Prediction `unknown` (confidence < 0.80) | Stop robot, log as uncertain, await Flutter review (no automatic spray) |
-| API error or timeout | Stop robot, log error, enter safe state, await Flutter intervention |
+| Prediction `unknown` (confidence < 0.80) | Log as uncertain, record/report the prediction, continue safe autonomous inspection (no automatic spray, no Flutter approval required). Stop only if a separate controller safety condition requires stopping. |
+| API error or timeout | Log error, apply controller-owned recovery policy (Flutter displays reported error; no Flutter intervention required). No treatment from failed prediction results. Retry counts, intervals, and movement behavior during backend failure remain subject to Gate 4 approval. |
 
 ### Pump Activation Rules
 
@@ -410,7 +410,7 @@ The simulator routes captured images through the AgriScan Flask backend API (`PO
 
 When Flutter communication is lost (via `disconnect()` or unexpected connection loss), the simulated ESP32 controller must maintain a safe state independently:
 
-- **Pump:** The pump must remain off or transition to off. No new pump activations may be initiated without Flutter communication, except where the autonomous cycle was already in progress before the loss.
+- **Pump:** Pump state is controller-owned. Flutter disconnection does not reset pump state merely because the communication channel closed. Flutter communication is not a prerequisite for autonomous pump activation; the controller may activate the pump while Flutter is disconnected provided its own treatment eligibility and safety conditions are satisfied. The controller owns pump activation, duration, deactivation, and safety cutoffs independently.
 - **Movement:** The robot must stop or maintain its current safe movement state. No new movement commands may be accepted from Flutter until communication is restored.
 - **Autonomous cycle:** If the robot was in autonomous operation when communication was lost, the autonomous cycle continues to completion under simulated firmware control. If the robot was idle, it remains idle.
 - **Telemetry:** The simulator continues generating telemetry internally; Flutter receives missed updates on reconnection via the telemetry stream.
@@ -631,7 +631,7 @@ All models support `toJson()` and `fromJson()` for serialization. The `source` f
 | Connection timeout | Simulator enters `error` state after timeout | Show "Connection lost", offer reconnect |
 | Command rejected | Simulator returns `status: "rejected"` | Show error message, do not retry automatically |
 | Image capture failure | Simulator returns error | Show "Capture failed", allow retry |
-| AI prediction failure | Backend returns error; simulator propagates | Show prediction error, allow retry |
+| AI prediction failure | Backend returns error; simulator propagates | Show prediction error; controller applies recovery/retry policy independently |
 | Pump activation failure | Simulator logs failure, pump remains off | Show "Pump error", do not retry automatically |
 | Telemetry stream interruption | Simulator stops pushing updates | Show stale telemetry warning |
 
@@ -666,7 +666,7 @@ These values are configurable in the simulator and must not be treated as produc
 1. **Flutter is supervisory, not safety-critical.** All safety-critical decisions (emergency stop, spray duration limits, movement limits) are implemented in the simulated ESP32 firmware.
 2. **No continuous Flutter connectivity required.** The simulated ESP32 operates autonomously between Flutter connections.
 3. **Emergency stop always accessible.** The Flutter UI must provide an emergency stop button that is always enabled when connected.
-4. **Pump activation requires confirmation.** Manual pump ON/OFF requires explicit user confirmation.
+4. **Pump activation is controller-owned.** Flutter does not directly activate or deactivate the pump; pump control belongs to the autonomous controller under its safety rules.
 5. **Flutter must indicate active spraying.** When pump is active, Flutter must clearly show spraying status.
 6. **No real-time control dependency.** Flutter must not be required for robot safety.
 
